@@ -1,0 +1,3487 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover">
+  <title>Nexus Vault & Hub</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+
+  <style>
+    :root {
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      --accent: #6366f1;
+      --accent-2: #8b5cf6;
+      --accent-hover: #4f46e5;
+      --accent-soft: rgba(99, 102, 241, 0.14);
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 22px;
+      --sidebar-w: 256px;
+      --dock-h: 68px;
+      --transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* DARK THEME (Default Midnight Obsidian) */
+    [data-theme="dark"] {
+      --bg-base: #070b14;
+      --bg-mesh-1: rgba(99, 102, 241, 0.16);
+      --bg-mesh-2: rgba(16, 185, 129, 0.09);
+      --surface: rgba(17, 24, 39, 0.78);
+      --surface-solid: #111827;
+      --surface-elevated: #1a2333;
+      --surface-glass: rgba(13, 19, 33, 0.85);
+      --text-main: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --input-bg: rgba(15, 23, 42, 0.85);
+      --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.28);
+      --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.55);
+      --chip-bg: rgba(30, 41, 59, 0.75);
+      --secret-bg: rgba(245, 158, 11, 0.12);
+      --secret-border: rgba(245, 158, 11, 0.28);
+      --secret-text: #fbbf24;
+    }
+
+    /* LIGHT THEME (Clean Studio Glass) */
+    [data-theme="light"] {
+      --bg-base: #f1f5f9;
+      --bg-mesh-1: rgba(79, 70, 229, 0.11);
+      --bg-mesh-2: rgba(14, 165, 233, 0.09);
+      --surface: rgba(255, 255, 255, 0.88);
+      --surface-solid: #ffffff;
+      --surface-elevated: #f8fafc;
+      --surface-glass: rgba(255, 255, 255, 0.88);
+      --text-main: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.18);
+      --input-bg: #ffffff;
+      --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.05);
+      --shadow-lg: 0 18px 42px rgba(15, 23, 42, 0.12);
+      --chip-bg: #ffffff;
+      --secret-bg: #fffbeb;
+      --secret-border: #fde68a;
+      --secret-text: #b45309;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      min-height: 100%;
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans);
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* ================= BACKGROUND SCROLL PARALLAX STAGE ================= */
+    .scroll-progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2), #10b981);
+      box-shadow: 0 0 12px rgba(99, 102, 241, 0.75);
+      z-index: 2100;
+      pointer-events: none;
+      transition: width 0.08s linear;
+    }
+
+    .nexus-bg-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .bg-grid-layer {
+      position: absolute;
+      inset: -120px;
+      background-image: radial-gradient(rgba(148, 163, 184, 0.22) 1px, transparent 1px);
+      background-size: 28px 28px;
+      mask-image: radial-gradient(ellipse 80% 70% at 50% 35%, #000 35%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 35%, #000 35%, transparent 100%);
+      opacity: 0.45;
+      will-change: transform;
+    }
+    [data-theme="light"] .bg-grid-layer {
+      background-image: radial-gradient(rgba(79, 70, 229, 0.18) 1px, transparent 1px);
+      opacity: 0.55;
+    }
+
+    .bg-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.48;
+      will-change: transform;
+    }
+    [data-theme="light"] .bg-orb {
+      opacity: 0.34;
+      filter: blur(90px);
+    }
+    .bg-orb-1 {
+      width: clamp(280px, 42vw, 560px);
+      height: clamp(280px, 42vw, 560px);
+      top: -12%;
+      left: -8%;
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.65), rgba(79, 70, 229, 0.08) 70%);
+    }
+    .bg-orb-2 {
+      width: clamp(260px, 38vw, 500px);
+      height: clamp(260px, 38vw, 500px);
+      top: 26%;
+      right: -10%;
+      background: radial-gradient(circle, rgba(16, 185, 129, 0.48), rgba(14, 165, 233, 0.08) 70%);
+    }
+    .bg-orb-3 {
+      width: clamp(240px, 34vw, 460px);
+      height: clamp(240px, 34vw, 460px);
+      bottom: -14%;
+      left: 24%;
+      background: radial-gradient(circle, rgba(139, 92, 246, 0.52), rgba(236, 72, 153, 0.06) 70%);
+    }
+
+    .bg-cursor-glow {
+      position: absolute;
+      width: 420px;
+      height: 420px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.14), transparent 65%);
+      transform: translate3d(-50%, -50%, 0);
+      will-change: transform;
+      opacity: 0.7;
+    }
+
+    .lock-wrapper, .app-shell {
+      position: relative;
+      z-index: 1;
+    }
+
+    .nexus-topbar.scrolled {
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+      border-bottom-color: var(--border-strong);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .bg-orb, .bg-grid-layer, .bg-cursor-glow {
+        transform: none !important;
+      }
+      .scroll-progress-bar { display: none; }
+    }
+
+    .font-mono { font-family: var(--font-mono) !important; }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 99px; }
+
+    /* ================= LOCK SCREEN ================= */
+    .lock-wrapper {
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .lock-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border-strong);
+      border-radius: 28px;
+      padding: clamp(26px, 5vw, 38px);
+      box-shadow: var(--shadow-lg);
+      position: relative;
+      overflow: hidden;
+      animation: cardRise 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .lock-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2), #10b981);
+    }
+    .lock-shield {
+      width: 66px;
+      height: 66px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.75rem;
+      box-shadow: 0 12px 28px rgba(99, 102, 241, 0.38);
+      margin-bottom: 16px;
+    }
+    .shake-anim { animation: shake 0.42s ease; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-7px); }
+      40%, 80% { transform: translateX(7px); }
+    }
+    @keyframes cardRise {
+      from { opacity: 0; transform: translateY(16px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* ================= INPUTS & CONTROLS ================= */
+    .nexus-input, .form-control, .form-select {
+      background-color: var(--input-bg) !important;
+      color: var(--text-main) !important;
+      border: 1px solid var(--border-strong) !important;
+      border-radius: 12px !important;
+      transition: var(--transition);
+    }
+    .nexus-input:focus, .form-control:focus, .form-select:focus {
+      border-color: var(--accent) !important;
+      box-shadow: 0 0 0 3px var(--accent-soft) !important;
+    }
+    .form-control::placeholder { color: var(--text-muted) !important; opacity: 0.78; }
+    .form-label { color: var(--text-secondary); font-weight: 600; font-size: 0.78rem; }
+    .text-muted { color: var(--text-muted) !important; }
+
+    .btn-nexus {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff !important;
+      border: none;
+      border-radius: 12px;
+      font-weight: 600;
+      padding: 10px 18px;
+      transition: var(--transition);
+      box-shadow: 0 8px 20px rgba(99, 102, 241, 0.28);
+    }
+    .btn-nexus:hover { transform: translateY(-1px); filter: brightness(1.06); }
+    .btn-nexus:active { transform: translateY(0); }
+
+    /* ================= APP SHELL (RESPONSIVE SIDEBAR + MOBILE DOCK) ================= */
+    .app-shell {
+      display: flex;
+      min-height: 100dvh;
+    }
+
+    /* Desktop / Tablet Sidebar */
+    .nexus-sidebar {
+      width: var(--sidebar-w);
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      background: var(--surface-glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-right: 1px solid var(--border);
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      z-index: 1020;
+      transition: var(--transition);
+    }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 4px 8px 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      box-shadow: 0 6px 16px rgba(99, 102, 241, 0.35);
+      flex-shrink: 0;
+    }
+    .side-nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      flex: 1;
+      overflow-y: auto;
+    }
+    .side-nav-btn {
+      width: 100%;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 10px 12px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.87rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+      text-align: left;
+    }
+    .side-nav-btn:hover {
+      background: var(--accent-soft);
+      color: var(--text-main);
+    }
+    .side-nav-btn.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(99, 102, 241, 0.3);
+    }
+    .side-count {
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: rgba(148, 163, 184, 0.16);
+      color: inherit;
+      font-weight: 700;
+    }
+    .side-nav-btn.active .side-count {
+      background: rgba(255, 255, 255, 0.24);
+    }
+    .sidebar-footer {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* Main Content Area */
+    .nexus-main-wrap {
+      flex: 1;
+      margin-left: var(--sidebar-w);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      padding-bottom: 40px;
+    }
+
+    /* Top Sticky Command Bar */
+    .nexus-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 1010;
+      background: var(--surface-glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px clamp(14px, 3vw, 28px);
+    }
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .mobile-brand { display: none; align-items: center; gap: 9px; }
+
+    /* Master Search Input */
+    .search-box-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 210px;
+    }
+    .search-box-input {
+      width: 100%;
+      height: 44px;
+      padding: 0 92px 0 42px;
+      background: var(--input-bg);
+      color: var(--text-main);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      outline: none;
+      transition: var(--transition);
+    }
+    .search-box-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .search-ico-l {
+      position: absolute;
+      left: 15px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+    .search-right-tools {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .kbd-pill {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--chip-bg);
+      border: 1px solid var(--border-strong);
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    /* Auto-Suggest Popover */
+    .dropdown-suggestions {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      right: 0;
+      background: var(--surface-solid);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      box-shadow: var(--shadow-lg);
+      z-index: 1060;
+      max-height: 360px;
+      overflow-y: auto;
+      display: none;
+    }
+    .sugg-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 15px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .sugg-item:hover { background: var(--accent-soft); }
+    .sugg-item:last-child { border-bottom: none; }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .icon-tool-btn {
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 12px;
+      background: var(--chip-bg);
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .icon-tool-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .icon-tool-btn.danger:hover {
+      border-color: var(--danger);
+      color: var(--danger);
+      background: rgba(239, 68, 68, 0.12);
+    }
+
+    /* Workspace Body */
+    .workspace-container {
+      width: 100%;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: clamp(14px, 2.6vw, 26px);
+    }
+
+    /* Section Header & Toolbar */
+    .section-hero {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .section-title {
+      font-size: clamp(1.2rem, 2.2vw, 1.55rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+
+    .feed-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .btn-feed-tool {
+      background: var(--chip-bg);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      border-radius: 10px;
+      font-size: 0.77rem;
+      font-weight: 600;
+      padding: 6px 11px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .btn-feed-tool:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-feed-tool.active {
+      background: var(--accent);
+      color: #fff !important;
+      border-color: var(--accent);
+    }
+
+    /* Category Scroller */
+    .cat-scroller {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 14px;
+      scrollbar-width: none;
+    }
+    .cat-scroller::-webkit-scrollbar { display: none; }
+    .cat-chip {
+      white-space: nowrap;
+      font-size: 0.77rem;
+      font-weight: 600;
+      padding: 6px 13px;
+      border-radius: 99px;
+      background: var(--chip-bg);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: var(--transition);
+      user-select: none;
+    }
+    .cat-chip:hover { border-color: var(--accent); color: var(--text-main); }
+    .cat-chip.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.28);
+    }
+
+    /* ================= RESPONSIVE FLUID GRIDS & CARDS ================= */
+    .vault-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
+      gap: 14px;
+    }
+    .vault-grid.list-mode {
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    .photos-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(46%, 200px), 1fr));
+      gap: 14px;
+    }
+
+    .vault-card {
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px;
+      box-shadow: var(--shadow-sm);
+      transition: var(--transition);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      animation: fadeSlide 0.25s ease-out;
+    }
+    .vault-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-lg);
+    }
+    .vault-card.pinned {
+      border-color: rgba(245, 158, 11, 0.45);
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.2), var(--shadow-sm);
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .badge-tag {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      max-width: 170px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    [data-theme="dark"] .badge-tag { color: #a5b4fc; }
+
+    .btn-card-act {
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--text-secondary);
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: var(--transition);
+    }
+    .btn-card-act:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .btn-card-act.star.active {
+      color: #f59e0b;
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.14);
+    }
+    .btn-card-act.danger:hover {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    /* Link Favicon */
+    .favicon-box {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .favicon-box img { width: 20px; height: 20px; object-fit: contain; }
+
+    /* Email & Secret Box */
+    .contact-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .info-bar {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .secret-pill {
+      background: var(--secret-bg);
+      border: 1px solid var(--secret-border);
+      color: var(--secret-text);
+      border-radius: 9px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-family: var(--font-mono);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      user-select: none;
+      max-width: 72%;
+      overflow: hidden;
+    }
+
+    /* Visual Bank Card */
+    .bank-visual-card {
+      border-radius: 18px;
+      padding: 18px;
+      color: #fff;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+      transition: var(--transition);
+    }
+    .bank-visual-card:hover { transform: translateY(-3px); }
+    .bank-visual-card::after {
+      content: "";
+      position: absolute;
+      width: 180px;
+      height: 180px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      top: -60px;
+      right: -50px;
+      pointer-events: none;
+    }
+    .bank-chip {
+      width: 34px;
+      height: 24px;
+      border-radius: 5px;
+      background: linear-gradient(135deg, #fde68a, #f59e0b);
+      opacity: 0.9;
+    }
+    .bank-glass-pill {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #fff;
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+    }
+    .bank-glass-pill:hover { background: rgba(255, 255, 255, 0.26); }
+
+    /* Photo Cards */
+    .photo-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      transition: var(--transition);
+    }
+    .photo-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+    .photo-thumb-wrap {
+      width: 100%;
+      aspect-ratio: 4/3;
+      background: var(--surface-elevated);
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .photo-thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.35s ease;
+    }
+    .photo-card:hover .photo-thumb-wrap img { transform: scale(1.05); }
+    .photo-overlay-pin {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 2;
+    }
+
+    /* Bento Overview Cards */
+    .bento-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .bento-stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      cursor: pointer;
+      transition: var(--transition);
+      position: relative;
+      overflow: hidden;
+    }
+    .bento-stat-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+      box-shadow: var(--shadow-lg);
+    }
+    .bento-stat-ico {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      margin-bottom: 10px;
+    }
+
+    /* Category Accordion Grouping */
+    .category-group {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+    .category-group-header {
+      padding: 12px 16px;
+      background: var(--surface-elevated);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      user-select: none;
+    }
+    .category-group-body { padding: 14px; }
+
+    /* Dropzone */
+    .drop-zone {
+      border: 2px dashed var(--border-strong);
+      border-radius: 16px;
+      padding: 22px 14px;
+      text-align: center;
+      background: var(--surface-elevated);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .drop-zone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    /* Quick Chips & Smart Hints */
+    .auto-suggest-hint {
+      font-size: 0.74rem;
+      color: #10b981;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      border-radius: 8px;
+      padding: 5px 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .quick-cat-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+    .cat-pill {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 99px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .cat-pill:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+    /* Modals */
+    .modal-content {
+      background: var(--surface-solid) !important;
+      color: var(--text-main) !important;
+      border: 1px solid var(--border-strong) !important;
+      border-radius: 22px !important;
+      box-shadow: var(--shadow-lg);
+    }
+    .modal-header, .modal-footer { border-color: var(--border) !important; }
+    [data-theme="dark"] .btn-close { filter: invert(1) grayscale(100%) brightness(200%); }
+    .dropdown-menu {
+      background: var(--surface-solid) !important;
+      border: 1px solid var(--border-strong) !important;
+      border-radius: 14px !important;
+      box-shadow: var(--shadow-lg);
+    }
+    .dropdown-item { color: var(--text-secondary) !important; border-radius: 8px; }
+    .dropdown-item:hover, .dropdown-item.active { background: var(--accent-soft) !important; color: var(--accent) !important; }
+
+    /* History timeline */
+    .history-item {
+      border-left: 2px solid var(--accent);
+      padding: 0 0 14px 14px;
+      margin-left: 6px;
+      position: relative;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .history-item::before {
+      content: "";
+      position: absolute;
+      left: -6px;
+      top: 3px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    /* Mobile Bottom Dock & FAB */
+    .mobile-dock {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: calc(var(--dock-h) + env(safe-area-inset-bottom));
+      padding-bottom: env(safe-area-inset-bottom);
+      background: var(--surface-glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-top: 1px solid var(--border);
+      z-index: 1040;
+      justify-content: space-around;
+      align-items: center;
+    }
+    .dock-tab {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.66rem;
+      font-weight: 600;
+      gap: 2px;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      padding: 0;
+    }
+    .dock-tab i { font-size: 1.15rem; }
+    .dock-tab.active { color: var(--accent); }
+
+    .mobile-fab {
+      display: none;
+      position: fixed;
+      right: 16px;
+      bottom: calc(var(--dock-h) + 14px + env(safe-area-inset-bottom));
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      border: none;
+      border-radius: 99px;
+      padding: 11px 18px;
+      font-weight: 700;
+      font-size: 0.84rem;
+      box-shadow: 0 10px 26px rgba(99, 102, 241, 0.42);
+      z-index: 1035;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .back-to-top-btn {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: var(--surface-solid);
+      border: 1px solid var(--border-strong);
+      color: var(--accent);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1030;
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+    }
+
+    /* Toast Stack */
+    .toast-stack {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      z-index: 2000;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .nexus-toast {
+      background: var(--surface-solid);
+      border: 1px solid var(--border-strong);
+      color: var(--text-main);
+      padding: 10px 15px;
+      border-radius: 12px;
+      box-shadow: var(--shadow-lg);
+      font-size: 0.82rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      animation: fadeSlide 0.2s ease-out;
+      pointer-events: auto;
+    }
+
+    /* Tablet & Mobile Responsive Breakpoints */
+    @media (max-width: 991.98px) {
+      .nexus-sidebar { display: none; }
+      .nexus-main-wrap { margin-left: 0; padding-bottom: 100px; }
+      .mobile-brand { display: flex; }
+      .mobile-dock { display: flex; }
+      .mobile-fab { display: inline-flex; }
+      .desktop-only-btn { display: none !important; }
+      .back-to-top-btn { left: 16px; right: auto; bottom: calc(var(--dock-h) + 14px + env(safe-area-inset-bottom)); }
+    }
+    @media (max-width: 575.98px) {
+      .search-box-input { padding-right: 40px; }
+      .kbd-pill { display: none; }
+      .topbar-actions .hide-sm { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- SCROLL PROGRESS & PARALLAX BACKGROUND STAGE -->
+<div id="scrollProgressBar" class="scroll-progress-bar"></div>
+<div class="nexus-bg-stage" aria-hidden="true">
+  <div id="bgGridLayer" class="bg-grid-layer"></div>
+  <div id="bgOrb1" class="bg-orb bg-orb-1"></div>
+  <div id="bgOrb2" class="bg-orb bg-orb-2"></div>
+  <div id="bgOrb3" class="bg-orb bg-orb-3"></div>
+  <div id="bgCursorGlow" class="bg-cursor-glow"></div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div id="toastStack" class="toast-stack"></div>
+
+<!-- ================= ACCESS LOCK SCREEN ================= -->
+<div id="lockScreen" class="lock-wrapper">
+  <div class="lock-card text-center" id="lockCard">
+    <div class="lock-shield"><i class="bi bi-shield-lock-fill"></i></div>
+    <h4 class="fw-bold mb-1">Nexus Vault</h4>
+    <p class="text-muted small mb-4">Encrypted personal hub for links, contacts, docs, photos & banks</p>
+
+    <div id="demoBadge" class="alert alert-info py-2 px-3 small text-start mb-3 d-none" style="border-radius:12px; font-size:0.75rem;">
+      <i class="bi bi-stars me-1"></i><b>Preview Mode:</b> Running outside Google Apps Script with sample demo data. Enter any key &amp; marker to explore, or <a href="https://script.google.com/macros/s/AKfycbwKOG35_azh10olHLkdT2MsgUM1tk1NgIN_A-F1lUaGN8IOMY_cM6-E4qhc5GD2oAM/exec" target="_blank" rel="noopener" class="fw-bold text-decoration-underline">open your live Google Sheet Vault</a>.
+    </div>
+
+    <div class="mb-3 text-start">
+      <label class="form-label mb-1">Master Key</label>
+      <div class="input-group">
+        <input type="password" id="masterKeyInput" class="form-control py-2 fw-semibold" placeholder="Enter master key" autocomplete="current-password" onkeyup="if(event.key==='Enter') unlockVault()">
+        <button class="btn btn-outline-secondary" type="button" onclick="toggleLockKeyEye()" style="border-radius:0 12px 12px 0; border-color:var(--border-strong); color:var(--text-muted);">
+          <i id="lockKeyEye" class="bi bi-eye"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="mb-2 text-start">
+      <label class="form-label mb-1">Login Marker / Code</label>
+      <input type="text" id="loginMarkerInput" class="form-control py-2 fw-semibold" placeholder="Enter login marker" maxlength="80" autocomplete="off" onkeyup="if(event.key==='Enter') unlockVault()">
+    </div>
+    <div class="text-muted text-start mb-3" style="font-size:0.72rem;">
+      <i class="bi bi-info-circle me-1"></i>Recorded in login audit. Unexpected markers trigger an email alert.
+    </div>
+
+    <button id="unlockBtn" class="btn-nexus w-100 py-2 fs-6" onclick="unlockVault()">
+      <i class="bi bi-unlock-fill me-1"></i> Unlock Vault
+    </button>
+    <div id="lockError" class="text-danger small mt-3 fw-semibold" style="display:none;"></div>
+
+    <div class="d-flex justify-content-center mt-3">
+      <button class="btn-card-act" onclick="toggleTheme()"><i class="bi bi-circle-half"></i> Switch Theme</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= MAIN APP SHELL ================= -->
+<div id="mainVaultApp" class="app-shell" style="display:none;">
+
+  <!-- Desktop Sidebar -->
+  <aside class="nexus-sidebar">
+    <div class="brand-row">
+      <div class="brand-icon"><i class="bi bi-layers-fill"></i></div>
+      <div>
+        <div class="fw-bold" style="font-size:0.98rem; line-height:1.1;">Nexus Vault</div>
+        <div class="text-muted" style="font-size:0.7rem;">Personal Command Hub</div>
+      </div>
+    </div>
+
+    <button class="btn-nexus w-100 mb-3 py-2 d-flex align-items-center justify-content-center gap-2" onclick="openContextModal()">
+      <i class="bi bi-plus-lg"></i>
+      <span id="sideFabText">Add Link</span>
+    </button>
+
+    <div class="side-nav-list">
+      <button class="side-nav-btn" id="sideNavOverview" onclick="navigateTab('overview')">
+        <span><i class="bi bi-grid-1x2-fill me-2"></i>Overview</span>
+        <span class="side-count" id="cntOverview">0</span>
+      </button>
+      <button class="side-nav-btn active" id="sideNavLinks" onclick="navigateTab('links')">
+        <span><i class="bi bi-link-45deg me-2"></i>Links</span>
+        <span class="side-count" id="cntLinks">0</span>
+      </button>
+      <button class="side-nav-btn" id="sideNavEmails" onclick="navigateTab('emails')">
+        <span><i class="bi bi-envelope-at-fill me-2"></i>Emails</span>
+        <span class="side-count" id="cntEmails">0</span>
+      </button>
+      <button class="side-nav-btn" id="sideNavDocs" onclick="navigateTab('docs')">
+        <span><i class="bi bi-file-earmark-text-fill me-2"></i>Documents</span>
+        <span class="side-count" id="cntDocs">0</span>
+      </button>
+      <button class="side-nav-btn" id="sideNavPhotos" onclick="navigateTab('photos')">
+        <span><i class="bi bi-images me-2"></i>Photos</span>
+        <span class="side-count" id="cntPhotos">0</span>
+      </button>
+      <button class="side-nav-btn" id="sideNavBanks" onclick="navigateTab('banks')">
+        <span><i class="bi bi-credit-card-2-front-fill me-2"></i>Banks</span>
+        <span class="side-count" id="cntBanks">0</span>
+      </button>
+    </div>
+
+    <div class="sidebar-footer">
+      <button class="side-nav-btn" onclick="openCommandPalette()">
+        <span><i class="bi bi-terminal me-2"></i>Command Palette</span>
+        <span class="kbd-pill">⌘K</span>
+      </button>
+      <button class="side-nav-btn" onclick="openLoginAudit()">
+        <span><i class="bi bi-shield-check me-2"></i>Login Audit</span>
+      </button>
+      <button class="side-nav-btn" onclick="exportCurrentTab()">
+        <span><i class="bi bi-download me-2"></i>Export Data</span>
+      </button>
+      <div class="d-flex gap-2 mt-1">
+        <button class="icon-tool-btn flex-grow-1" onclick="toggleTheme()" title="Toggle Light / Dark">
+          <i class="bi bi-moon-stars-fill" id="themeIconSide"></i> Theme
+        </button>
+        <button class="icon-tool-btn danger" onclick="lockVault()" title="Lock Vault">
+          <i class="bi bi-lock-fill"></i>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="nexus-main-wrap">
+    <!-- Top Bar -->
+    <header class="nexus-topbar">
+      <div class="topbar-inner">
+        <div class="mobile-brand">
+          <div class="brand-icon" style="width:32px; height:32px; font-size:0.95rem;"><i class="bi bi-layers-fill"></i></div>
+          <span class="fw-bold" id="mobileTitle" style="font-size:0.95rem;">Links</span>
+        </div>
+
+        <div class="search-box-wrap">
+          <i class="bi bi-search search-ico-l"></i>
+          <input type="text" id="masterSearchInput" class="search-box-input"
+                 placeholder="Search links, emails, OCR docs, photos, banks..."
+                 oninput="handleMasterSearch(this.value)" autocomplete="off">
+          <div class="search-right-tools">
+            <i class="bi bi-x-circle-fill text-muted" id="searchClearBtn" style="display:none; cursor:pointer;" onclick="clearSearch()"></i>
+            <span class="kbd-pill" onclick="openCommandPalette()" title="Open Global Command Palette">⌘K</span>
+          </div>
+          <div id="suggestionsDropdown" class="dropdown-suggestions"></div>
+        </div>
+
+        <div class="topbar-actions">
+          <button class="icon-tool-btn desktop-only-btn" onclick="refreshAllFeeds()" title="Sync all vaults">
+            <i class="bi bi-arrow-clockwise"></i><span class="hide-sm">Sync</span>
+          </button>
+          <button class="icon-tool-btn d-lg-none" onclick="openCommandPalette()" title="Command Palette">
+            <i class="bi bi-command"></i>
+          </button>
+          <button class="icon-tool-btn d-lg-none" onclick="openLoginAudit()" title="Security Audit">
+            <i class="bi bi-shield-check"></i>
+          </button>
+          <button class="icon-tool-btn d-lg-none" onclick="toggleTheme()" title="Theme">
+            <i class="bi bi-circle-half"></i>
+          </button>
+          <button class="icon-tool-btn danger d-lg-none" onclick="lockVault()" title="Lock">
+            <i class="bi bi-box-arrow-right"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Dynamic Workspace Content -->
+    <main class="workspace-container">
+      <div class="section-hero">
+        <div>
+          <h1 class="section-title" id="appTitle">Links Hub</h1>
+          <div class="text-muted small" id="sectionSubtitle">Curated URLs with instant favicons & QR sharing</div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <button class="btn-feed-tool" id="btnOnlyPinned" onclick="togglePinnedFilter()">
+            <i class="bi bi-star-fill text-warning"></i> Pinned
+          </button>
+          <button class="btn-feed-tool desktop-only-btn" onclick="openContextModal()">
+            <i class="bi bi-plus-circle text-primary"></i> <span id="heroAddText">Add Link</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Toolbar (hidden on Overview) -->
+      <div class="feed-toolbar" id="feedToolbar">
+        <div class="d-flex align-items-center flex-wrap gap-2">
+          <span class="btn-feed-tool" style="cursor:default;" id="feedCountBadge">0 items</span>
+          <button type="button" class="btn-feed-tool" id="btnGroupToggle" onclick="toggleGrouping()">
+            <i class="bi bi-folder" id="groupIcon"></i><span>Group</span>
+          </button>
+          <div id="groupActions" class="d-none d-inline-flex gap-1">
+            <button type="button" class="btn-feed-tool" onclick="expandAllGroups()" title="Expand All"><i class="bi bi-arrows-expand"></i></button>
+            <button type="button" class="btn-feed-tool" onclick="collapseAllGroups()" title="Collapse All"><i class="bi bi-arrows-collapse"></i></button>
+          </div>
+          <button type="button" class="btn-feed-tool" id="btnViewMode" onclick="toggleViewMode()" title="Switch Card / List View">
+            <i class="bi bi-grid-fill" id="viewModeIcon"></i><span id="viewModeLabel">Grid</span>
+          </button>
+        </div>
+
+        <div class="dropdown">
+          <button class="btn-feed-tool dropdown-toggle" type="button" data-bs-toggle="dropdown" id="sortDropdownBtn">
+            <i class="bi bi-arrow-down-up"></i><span id="sortLabel">Newest</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end p-1" style="font-size:0.82rem;">
+            <li><a class="dropdown-item active" href="#" id="sortItem_newest" onclick="changeSort('newest'); return false;"><i class="bi bi-clock-history me-2"></i>Newest first</a></li>
+            <li><a class="dropdown-item" href="#" id="sortItem_oldest" onclick="changeSort('oldest'); return false;"><i class="bi bi-hourglass-bottom me-2"></i>Oldest first</a></li>
+            <li><hr class="dropdown-divider my-1"></li>
+            <li><a class="dropdown-item" href="#" id="sortItem_az" onclick="changeSort('az'); return false;"><i class="bi bi-sort-alpha-down me-2"></i>Name (A–Z)</a></li>
+            <li><a class="dropdown-item" href="#" id="sortItem_za" onclick="changeSort('za'); return false;"><i class="bi bi-sort-alpha-up me-2"></i>Name (Z–A)</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- TAB 0: OVERVIEW BENTO HUB -->
+      <section id="overviewSection" style="display:none;">
+        <div class="bento-stats" id="bentoStats"></div>
+
+        <div class="vault-card mb-4">
+          <div class="fw-bold small mb-2 text-uppercase text-muted" style="letter-spacing:0.06em;">Quick Capture</div>
+          <div class="d-flex flex-wrap gap-2">
+            <button class="btn-card-act" onclick="navigateTab('links'); openAddLinkModal()"><i class="bi bi-link-45deg text-primary"></i> New Link</button>
+            <button class="btn-card-act" onclick="navigateTab('emails'); openAddEmailModal()"><i class="bi bi-envelope-plus text-info"></i> New Email</button>
+            <button class="btn-card-act" onclick="navigateTab('docs'); new bootstrap.Modal(document.getElementById('uploadDocModal')).show()"><i class="bi bi-file-earmark-arrow-up text-warning"></i> Upload Docs</button>
+            <button class="btn-card-act" onclick="navigateTab('photos'); new bootstrap.Modal(document.getElementById('uploadPhotoModal')).show()"><i class="bi bi-camera text-success"></i> Upload Photo</button>
+            <button class="btn-card-act" onclick="navigateTab('banks'); openAddBankModal()"><i class="bi bi-bank text-danger"></i> New Bank</button>
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h6 class="fw-bold m-0"><i class="bi bi-star-fill text-warning me-2"></i>Pinned Favorites</h6>
+            <span class="text-muted small" id="pinnedCountLabel">0 pinned</span>
+          </div>
+          <div id="overviewPinnedGrid" class="vault-grid"></div>
+        </div>
+
+        <div>
+          <h6 class="fw-bold mb-2"><i class="bi bi-clock-history text-primary me-2"></i>Recent Across Vault</h6>
+          <div id="overviewRecentGrid" class="vault-grid"></div>
+        </div>
+      </section>
+
+      <!-- TAB 1: LINKS -->
+      <section id="linksSection">
+        <div class="cat-scroller" id="linksCatScroller"></div>
+        <div id="linksResultContainer">
+          <div class="text-center text-muted py-5"><div class="spinner-border spinner-border-sm text-primary me-2"></div>Loading saved links...</div>
+        </div>
+      </section>
+
+      <!-- TAB 2: EMAILS -->
+      <section id="emailsSection" style="display:none;">
+        <div class="cat-scroller" id="emailsCatScroller"></div>
+        <div id="emailsResultContainer">
+          <div class="text-center text-muted py-5"><div class="spinner-border spinner-border-sm text-primary me-2"></div>Loading email contacts...</div>
+        </div>
+      </section>
+
+      <!-- TAB 3: DOCS -->
+      <section id="docsSection" style="display:none;">
+        <div class="cat-scroller" id="docsCatScroller"></div>
+        <div id="docsResultContainer">
+          <div class="text-center text-muted py-5"><div class="spinner-border spinner-border-sm text-primary me-2"></div>Loading documents...</div>
+        </div>
+      </section>
+
+      <!-- TAB 4: PHOTOS -->
+      <section id="photosSection" style="display:none;">
+        <div class="cat-scroller" id="photosCatScroller"></div>
+        <div id="photosResultContainer">
+          <div class="text-center text-muted py-5"><div class="spinner-border spinner-border-sm text-primary me-2"></div>Loading photo library...</div>
+        </div>
+      </section>
+
+      <!-- TAB 5: BANKS -->
+      <section id="banksSection" style="display:none;">
+        <div class="cat-scroller" id="banksCatScroller"></div>
+        <div id="banksResultContainer">
+          <div class="text-center text-muted py-5"><div class="spinner-border spinner-border-sm text-primary me-2"></div>Loading bank accounts...</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Mobile FAB & Dock -->
+  <button class="mobile-fab" onclick="openContextModal()">
+    <i class="bi bi-plus-lg"></i><span id="fabText">Add Link</span>
+  </button>
+
+  <nav class="mobile-dock">
+    <button class="dock-tab" id="btnNavOverview" onclick="navigateTab('overview')">
+      <i class="bi bi-grid-1x2"></i><span>Hub</span>
+    </button>
+    <button class="dock-tab active" id="btnNavLinks" onclick="navigateTab('links')">
+      <i class="bi bi-link-45deg"></i><span>Links</span>
+    </button>
+    <button class="dock-tab" id="btnNavEmails" onclick="navigateTab('emails')">
+      <i class="bi bi-envelope-at"></i><span>Emails</span>
+    </button>
+    <button class="dock-tab" id="btnNavDocs" onclick="navigateTab('docs')">
+      <i class="bi bi-file-earmark-text"></i><span>Docs</span>
+    </button>
+    <button class="dock-tab" id="btnNavPhotos" onclick="navigateTab('photos')">
+      <i class="bi bi-images"></i><span>Photos</span>
+    </button>
+    <button class="dock-tab" id="btnNavBanks" onclick="navigateTab('banks')">
+      <i class="bi bi-credit-card"></i><span>Banks</span>
+    </button>
+  </nav>
+
+  <button id="backToTopBtn" class="back-to-top-btn" onclick="scrollToTop()" title="Back to top">
+    <i class="bi bi-arrow-up"></i>
+  </button>
+</div>
+
+<!-- ================= MODALS ================= -->
+
+<!-- COMMAND PALETTE (⌘K) -->
+<div class="modal fade" id="commandPaletteModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content p-2">
+      <div class="p-2 border-bottom" style="border-color:var(--border) !important;">
+        <div class="input-group">
+          <span class="input-group-text bg-transparent border-0 text-primary"><i class="bi bi-search fs-5"></i></span>
+          <input type="text" id="cmdPaletteInput" class="form-control border-0 shadow-none bg-transparent fs-6" placeholder="Type to search across Links, Emails, Docs, Photos, Banks..." oninput="renderCommandResults(this.value)" autocomplete="off">
+          <span class="kbd-pill align-self-center me-2">ESC</span>
+        </div>
+      </div>
+      <div id="cmdPaletteResults" class="p-2" style="max-height:58vh; overflow-y:auto;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- QR SHARE MODAL -->
+<div class="modal fade" id="qrShareModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content p-3 text-center">
+      <div class="modal-header border-0 pb-1">
+        <h6 class="modal-title fw-bold text-truncate" id="qrModalTitle">Scan QR</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="bg-white p-3 rounded-4 d-inline-block mb-2 shadow-sm">
+          <img id="qrModalImg" src="" width="190" height="190" alt="QR Code">
+        </div>
+        <div class="small text-muted text-break font-mono" id="qrModalText" style="font-size:0.72rem;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SAVE EMAIL MODAL -->
+<div class="modal fade" id="saveEmailModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content p-3">
+      <div class="modal-header border-0 pb-0">
+        <h6 class="modal-title fw-bold"><i class="bi bi-envelope-plus me-2 text-primary"></i>Save Email</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="emailEditRow" value="">
+        <div class="mb-2">
+          <label class="form-label mb-1">Name / Label</label>
+          <input type="text" id="emailName" class="form-control form-control-sm" placeholder="e.g. Santosh, AWS Root, HR Manager" />
+        </div>
+        <div class="mb-2">
+          <div class="d-flex justify-content-between align-items-center">
+            <label class="form-label mb-1">Email Username & Domain</label>
+            <span class="text-primary small" style="font-size:0.72rem; cursor:pointer;" onclick="pasteFromClipboard('emailPrefix', onEmailPrefixInput)"><i class="bi bi-clipboard me-1"></i>Paste full email</span>
+          </div>
+          <div class="input-group input-group-sm">
+            <input type="text" id="emailPrefix" class="form-control" placeholder="username or paste full email" oninput="onEmailPrefixInput(this.value)" style="border-radius:12px 0 0 12px !important;" />
+            <select id="emailDomainSelect" class="form-select" style="max-width:140px; border-radius:0 12px 12px 0 !important;" onchange="handleDomainChange(this.value)">
+              <option value="@gmail.com">@gmail.com</option>
+              <option value="@outlook.com">@outlook.com</option>
+              <option value="@apple.com">@apple.com</option>
+              <option value="@icloud.com">@icloud.com</option>
+              <option value="@yahoo.com">@yahoo.com</option>
+              <option value="@hotmail.com">@hotmail.com</option>
+              <option value="CUSTOM">Custom...</option>
+            </select>
+          </div>
+          <input type="text" id="customDomainInput" class="form-control form-control-sm mt-2 d-none" placeholder="@company.com">
+          <div id="emailAutoCatHint" class="auto-suggest-hint" style="display:none;"></div>
+        </div>
+
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label mb-1">Category</label>
+            <select id="emailCategory" class="form-select form-select-sm">
+              <option value="Personal">Personal</option>
+              <option value="Work & Clients">Work & Clients</option>
+              <option value="HR & Recruiters">HR & Recruiters</option>
+              <option value="Technical Support">Technical Support</option>
+              <option value="General">General</option>
+            </select>
+            <div class="quick-cat-chips">
+              <span class="cat-pill" onclick="setEmailCategory('Personal')">Personal</span>
+              <span class="cat-pill" onclick="setEmailCategory('Work & Clients')">Work</span>
+              <span class="cat-pill" onclick="setEmailCategory('HR & Recruiters')">HR</span>
+            </div>
+          </div>
+          <div class="col-6">
+            <label class="form-label mb-1">Context / Role</label>
+            <input type="text" id="emailCompany" class="form-control form-control-sm" placeholder="e.g. Primary ID" />
+          </div>
+        </div>
+
+        <div class="mb-2">
+          <div class="d-flex justify-content-between align-items-center">
+            <label class="form-label mb-1">Password or Private Notes</label>
+            <span class="text-primary small" style="font-size:0.72rem; cursor:pointer;" onclick="generateStrongSecret()"><i class="bi bi-key me-1"></i>Generate strong pass</span>
+          </div>
+          <input type="text" id="emailNotes" class="form-control form-control-sm font-mono" placeholder="e.g. Pass@123 or phone number" />
+          <div class="text-muted mt-1" style="font-size:0.7rem;">🔒 Hidden on card by default. Old notes are saved in revision history.</div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label mb-1">Contact Photo <span class="fw-normal text-muted">(optional)</span></label>
+          <input type="file" id="emailPhotoInput" class="form-control form-control-sm" accept="image/*">
+        </div>
+
+        <div id="emailMsg" class="small mb-2" style="display:none;"></div>
+        <button id="saveEmailBtn" class="btn-nexus w-100 py-2 btn-sm" onclick="saveEmailAction()">Save Contact</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PHOTO UPLOAD MODAL -->
+<div class="modal fade" id="uploadPhotoModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content p-3">
+      <div class="modal-header border-0 pb-0">
+        <h6 class="modal-title fw-bold"><i class="bi bi-camera me-2 text-primary"></i>Upload Photo</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="drop-zone mb-3" id="photoDropZone" onclick="document.getElementById('photoFileInput').click()">
+          <i class="bi bi-cloud-arrow-up fs-2 text-primary"></i>
+          <div class="small fw-semibold mt-1">Click or drag & drop an image here</div>
+          <div class="text-muted" style="font-size:0.72rem;">JPG, PNG, WEBP supported</div>
+          <img id="photoUploadPreview" class="mt-2 rounded-3 d-none" style="max-height:130px; max-width:100%; object-fit:contain;">
+        </div>
+        <input type="file" id="photoFileInput" class="d-none" accept="image/*" onchange="onPhotoFileSelected(this)" />
+        <div class="mb-2">
+          <label class="form-label mb-1">Title (Optional)</label>
+          <input type="text" id="photoTitleInput" class="form-control form-control-sm" placeholder="e.g. Vacation ID, Receipt" />
+        </div>
+        <div class="mb-3">
+          <label class="form-label mb-1">Album / Category</label>
+          <input type="text" id="photoCategoryInput" class="form-control form-control-sm" placeholder="Travel, Receipts" />
+          <div id="photoAutoCatHint" class="auto-suggest-hint" style="display:none;"></div>
+          <div class="quick-cat-chips">
+            <span class="cat-pill" onclick="setPhotoCategory('Receipts')">Receipts</span>
+            <span class="cat-pill" onclick="setPhotoCategory('ID & Cards')">ID & Cards</span>
+            <span class="cat-pill" onclick="setPhotoCategory('Travel')">Travel</span>
+            <span class="cat-pill" onclick="setPhotoCategory('Screenshots')">Screenshots</span>
+            <span class="cat-pill" onclick="setPhotoCategory('Gallery')">Gallery</span>
+          </div>
+        </div>
+        <div id="photoUploadMsg" class="small mb-2" style="display:none;"></div>
+        <button id="photoUploadBtn" class="btn-nexus w-100 py-2 btn-sm" onclick="uploadPhotoAction()">Upload & Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PHOTO LIGHTBOX MODAL -->
+<div class="modal fade" id="photoPreviewModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-xl">
+    <div class="modal-content bg-dark text-white border-0">
+      <div class="modal-header border-0 py-2">
+        <h6 class="modal-title fw-bold text-truncate" id="previewTitle">Image Preview</h6>
+        <div class="d-flex align-items-center gap-2">
+          <button class="btn btn-sm btn-outline-light rounded-pill" onclick="prevLightboxPhoto()" id="btnPrevPhoto"><i class="bi bi-chevron-left"></i></button>
+          <button class="btn btn-sm btn-outline-light rounded-pill" onclick="nextLightboxPhoto()" id="btnNextPhoto"><i class="bi bi-chevron-right"></i></button>
+          <button type="button" class="btn-close btn-close-white ms-2" data-bs-dismiss="modal"></button>
+        </div>
+      </div>
+      <div class="modal-body p-2 text-center" style="background:#050810;">
+        <img id="previewImg" src="" style="max-height:76vh; max-width:100%; object-fit:contain; border-radius:10px; cursor:zoom-in;" onclick="toggleLightboxZoom(this)" alt="Preview">
+      </div>
+      <div class="modal-footer border-0 py-2 justify-content-between">
+        <span class="small text-white-50" id="previewMeta"></span>
+        <a id="previewDownloadBtn" href="#" target="_blank" class="btn btn-sm btn-primary rounded-pill px-3"><i class="bi bi-download me-1"></i>Download</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- NOTE HISTORY MODAL -->
+<div class="modal fade" id="noteHistoryModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div><div class="small text-primary fw-bold">NOTE TIMELINE</div><h6 id="noteHistoryTitle" class="modal-title fw-bold">Note history</h6></div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div id="noteHistoryBody" class="modal-body"></div>
+    </div>
+  </div>
+</div>
+
+<!-- LOGIN AUDIT MODAL -->
+<div class="modal fade" id="loginAuditModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div><div class="small text-primary fw-bold">SECURITY</div><h6 class="modal-title fw-bold">Login Audit</h6></div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="loginAuditSummary" class="small"></div>
+        <button id="pastActivityButton" class="btn-card-act mt-3" onclick="togglePastLoginActivity()"><i class="bi bi-clock-history"></i> Show all past activity</button>
+        <div id="loginAuditHistory" class="mt-2 small" style="display:none"></div>
+        <div class="mt-3 text-muted small">Marker is logged for recognition only. Unexpected entries trigger an alert email.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SAVE LINK MODAL -->
+<div class="modal fade" id="saveLinkModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content p-3">
+      <div class="modal-header border-0 pb-0">
+        <h6 class="modal-title fw-bold"><i class="bi bi-bookmark-plus me-2 text-primary"></i>Save Link</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="linkEditRow" value="">
+        <div class="mb-2">
+          <label class="form-label mb-1">Title</label>
+          <input type="text" id="linkTitle" class="form-control form-control-sm" placeholder="Auto-generated from URL if empty" />
+        </div>
+        <div class="mb-2">
+          <div class="d-flex justify-content-between align-items-center">
+            <label class="form-label mb-1">URL</label>
+            <span class="text-primary small" style="font-size:0.72rem; cursor:pointer;" onclick="pasteFromClipboard('linkUrl', onLinkUrlInput)"><i class="bi bi-clipboard me-1"></i>Paste URL</span>
+          </div>
+          <input type="url" id="linkUrl" class="form-control form-control-sm" placeholder="https://..." oninput="onLinkUrlInput(this.value)" />
+          <div id="linkAutoCatHint" class="auto-suggest-hint" style="display:none;"></div>
+        </div>
+        <div class="mb-2">
+          <label class="form-label mb-1">Category</label>
+          <select id="linkCategory" class="form-select form-select-sm">
+            <option value="Job Portals">Job Portals</option>
+            <option value="Dev & Portfolios">Dev Tools</option>
+            <option value="Finance">Finance</option>
+            <option value="Learning">Learning</option>
+            <option value="Shopping & Food">Shopping & Food</option>
+            <option value="Social">Social</option>
+            <option value="General">General</option>
+          </select>
+          <div class="quick-cat-chips">
+            <span class="cat-pill" onclick="setLinkCategory('Dev & Portfolios')">Dev Tools</span>
+            <span class="cat-pill" onclick="setLinkCategory('Job Portals')">Job Portals</span>
+            <span class="cat-pill" onclick="setLinkCategory('Finance')">Finance</span>
+            <span class="cat-pill" onclick="setLinkCategory('Learning')">Learning</span>
+            <span class="cat-pill" onclick="setLinkCategory('General')">General</span>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label mb-1">Description</label>
+          <textarea id="linkDescription" class="form-control form-control-sm" rows="2" placeholder="Optional context or notes"></textarea>
+        </div>
+        <div id="linkMsg" class="small mb-2" style="display:none;"></div>
+        <button id="saveLinkBtn" class="btn-nexus w-100 py-2 btn-sm" onclick="saveCuratedLink()">Save Link</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DOCUMENT UPLOAD MODAL -->
+<div class="modal fade" id="uploadDocModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content p-3">
+      <div class="modal-header border-0 pb-0">
+        <h6 class="modal-title fw-bold"><i class="bi bi-file-earmark-arrow-up me-2 text-primary"></i>Upload Documents (with OCR)</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="drop-zone mb-2" id="docDropZone" onclick="document.getElementById('docFilesInput').click()">
+          <i class="bi bi-files fs-2 text-primary"></i>
+          <div class="small fw-semibold mt-1">Click or drag & drop files here</div>
+          <div id="docDropList" class="text-muted mt-1" style="font-size:0.72rem;">PDFs, images, text files supported</div>
+        </div>
+        <input id="docFilesInput" type="file" class="d-none" onchange="onDocFilesSelected(this)" multiple>
+        <label class="form-label mb-1">Folder / Category</label>
+        <input id="docCategoryInput" class="form-control form-control-sm mb-1" placeholder="Invoices, KYC, Certificates">
+        <div id="docAutoCatHint" class="auto-suggest-hint" style="display:none;"></div>
+        <div class="quick-cat-chips mb-3">
+          <span class="cat-pill" onclick="setDocCategory('Careers & Resume')">Resume</span>
+          <span class="cat-pill" onclick="setDocCategory('Finance & Bills')">Finance</span>
+          <span class="cat-pill" onclick="setDocCategory('Identity & KYC')">KYC</span>
+          <span class="cat-pill" onclick="setDocCategory('Certificates & Education')">Education</span>
+          <span class="cat-pill" onclick="setDocCategory('Legal & Contracts')">Legal</span>
+        </div>
+        <div id="docUploadMsg" class="small mb-2"></div>
+        <button id="docUploadBtn" class="btn-nexus w-100 py-2 btn-sm" onclick="uploadDocumentsAction()">Upload & Extract OCR</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BANK ACCOUNT MODAL -->
+<div class="modal fade" id="saveBankModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content p-3">
+      <div class="modal-header border-0 pb-0">
+        <h6 class="modal-title fw-bold"><i class="bi bi-bank me-2 text-primary"></i>Add Bank Account</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="bankEditRow" value="">
+        <div class="row g-2">
+          <div class="col-6">
+            <label class="form-label mb-1">IFSC Code</label>
+            <input id="ifscCode" class="form-control form-control-sm font-mono" placeholder="e.g. HDFC0001234" oninput="onBankIfscInput(this.value)">
+          </div>
+          <div class="col-6">
+            <label class="form-label mb-1">Bank Name</label>
+            <input id="bankName" class="form-control form-control-sm" placeholder="Bank name">
+          </div>
+        </div>
+        <div id="bankAutoHint" class="auto-suggest-hint" style="display:none;"></div>
+        <div class="mt-2">
+          <label class="form-label mb-1">Account Holder</label>
+          <input id="holderName" class="form-control form-control-sm">
+        </div>
+        <div class="mt-2">
+          <label class="form-label mb-1">Account Number</label>
+          <input id="accountNumber" class="form-control form-control-sm font-mono">
+        </div>
+        <div class="mt-2">
+          <label class="form-label mb-1">Branch / Nickname</label>
+          <input id="bankBranch" class="form-control form-control-sm" placeholder="e.g. Salary, Savings">
+        </div>
+        <div class="mt-2 mb-3">
+          <label class="form-label mb-1">Notes</label>
+          <textarea id="bankNotes" class="form-control form-control-sm" rows="2"></textarea>
+        </div>
+        <div id="bankMsg" class="small mb-2"></div>
+        <button id="saveBankBtn" class="btn-nexus w-100 py-2 btn-sm" onclick="saveBankAction()">Save Bank Account</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  const IS_GAS = (typeof google !== 'undefined' && google.script && google.script.run);
+
+  let activeKey = "";
+  let emailContacts = [];
+  let curatedLinks = [];
+  let photoRecords = [];
+  let documentRecords = [];
+  let bankRecords = [];
+  let loadedTabs = { links: false, emails: false, docs: false, photos: false, banks: false };
+
+  let noteHistoryModal, loginAuditModal, commandPaletteModal, qrShareModal, photoPreviewModal;
+  let loginAuditData = null;
+  let currentTab = 'links';
+  let activeTabCategory = { links: 'All', emails: 'All', docs: 'All', photos: 'All', banks: 'All' };
+  let currentSort = 'newest';
+  let isGrouped = false;
+  let viewMode = 'grid'; // 'grid' | 'list'
+  let onlyPinned = false;
+  let collapsedGroups = {};
+  let searchDebounceTimer = null;
+  let revealedSecrets = {};
+  let revealedBanks = {};
+  let currentLightboxIndex = -1;
+  let currentLightboxList = [];
+
+  // Persistent local preferences (Theme & Pinned items)
+  let pinnedIds = {};
+  try { pinnedIds = JSON.parse(localStorage.getItem('nexus_pinned_v2') || '{}'); } catch (e) { pinnedIds = {}; }
+
+  // Sample data ONLY used if opened locally outside Google Apps Script
+  const DEMO_STORE = {
+    links: [
+      { rowIndex: 2, title: 'GitHub Dashboard', url: 'https://github.com', category: 'Dev & Portfolios', description: 'Repositories, pull requests and gists', dateAdded: '01 Dec 2026', rawDate: Date.now() - 86400000 },
+      { rowIndex: 3, title: 'Google Drive Workspace', url: 'https://drive.google.com', category: 'General', description: 'Cloud documents and shared drives', dateAdded: '28 Nov 2026', rawDate: Date.now() - 172800000 },
+      { rowIndex: 4, title: 'Zerodha Kite', url: 'https://kite.zerodha.com', category: 'Finance', description: 'Equity & mutual funds trading portal', dateAdded: '22 Nov 2026', rawDate: Date.now() - 259200000 }
+    ],
+    emails: [
+      { rowIndex: 2, name: 'Work Primary', email: 'alex.dev@gmail.com', category: 'Personal', company: 'Google', notes: 'Recovery: BackupCode#9821', dateAdded: '02 Dec 2026', rawDate: Date.now() - 50000000, history: [{ note: 'OldCode#1120', replacedAt: '10 Nov 2026, 04:15 PM' }], photoId: '' },
+      { rowIndex: 3, name: 'Cloud Billing Desk', email: 'billing@cloudflare.com', category: 'Technical Support', company: 'Cloudflare', notes: 'Account ID: CF-889012', dateAdded: '25 Nov 2026', rawDate: Date.now() - 200000000, history: [], photoId: '' }
+    ],
+    docs: [
+      { rowIndex: 2, fileId: 'demo1', fileName: 'Passport_Scan_2026.pdf', category: 'Identity & KYC', uploadDate: '15 Nov 2026', rawDate: Date.now() - 300000000, viewUrl: '#', downloadUrl: '#', folderUrl: '#', matchedContent: false },
+      { rowIndex: 3, fileId: 'demo2', fileName: 'Annual_Tax_Statement_FY26.pdf', category: 'Finance & Bills', uploadDate: '10 Nov 2026', rawDate: Date.now() - 400000000, viewUrl: '#', downloadUrl: '#', folderUrl: '#', matchedContent: false }
+    ],
+    photos: [
+      { rowIndex: 2, fileId: 'p1', title: 'Workspace Setup', fileName: 'desk.jpg', category: 'Gallery', uploadDate: '01 Dec 2026', rawDate: Date.now() - 90000000, viewUrl: '#', thumbUrl: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=600&q=80', downloadUrl: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=1200&q=80' },
+      { rowIndex: 3, fileId: 'p2', title: 'Flight Boarding Pass', fileName: 'ticket.jpg', category: 'Travel', uploadDate: '20 Nov 2026', rawDate: Date.now() - 350000000, viewUrl: '#', thumbUrl: 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=600&q=80', downloadUrl: 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=1200&q=80' }
+    ],
+    banks: [
+      { rowIndex: 2, bankName: 'HDFC Bank', holderName: 'Saurav Sharma', accountNumber: '50100482910421', ifsc: 'HDFC0001234', branch: 'Salary Primary', notes: 'UPI linked primary account', dateAdded: '12 Nov 2026', rawDate: Date.now() - 100000000 },
+      { rowIndex: 3, bankName: 'State Bank of India', holderName: 'Saurav Sharma', accountNumber: '30918472615', ifsc: 'SBIN0004512', branch: 'Savings Reserve', notes: 'Emergency fund', dateAdded: '04 Nov 2026', rawDate: Date.now() - 500000000 }
+    ]
+  };
+
+  window.onload = function() {
+    applySavedTheme();
+    noteHistoryModal = new bootstrap.Modal(document.getElementById('noteHistoryModal'));
+    loginAuditModal = new bootstrap.Modal(document.getElementById('loginAuditModal'));
+    commandPaletteModal = new bootstrap.Modal(document.getElementById('commandPaletteModal'));
+    qrShareModal = new bootstrap.Modal(document.getElementById('qrShareModal'));
+    photoPreviewModal = new bootstrap.Modal(document.getElementById('photoPreviewModal'));
+
+    if (!IS_GAS) {
+      document.getElementById('demoBadge').classList.remove('d-none');
+    }
+
+    setupDropZone('docDropZone', 'docFilesInput', files => onDocFilesSelected({ files }));
+    setupDropZone('photoDropZone', 'photoFileInput', files => onPhotoFileSelected({ files }));
+    initBackgroundScrollFX();
+
+    document.getElementById('commandPaletteModal').addEventListener('shown.bs.modal', () => {
+      const inp = document.getElementById('cmdPaletteInput');
+      inp.value = '';
+      inp.focus();
+      renderCommandResults('');
+    });
+  };
+
+  // Global keyboard shortcuts (Cmd/Ctrl+K, Lightbox arrows)
+  document.addEventListener('keydown', function(e) {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      if (document.getElementById('mainVaultApp').style.display !== 'none') {
+        e.preventDefault();
+        openCommandPalette();
+      }
+    }
+    if (document.getElementById('photoPreviewModal').classList.contains('show')) {
+      if (e.key === 'ArrowRight') nextLightboxPhoto();
+      else if (e.key === 'ArrowLeft') prevLightboxPhoto();
+    }
+  });
+
+  // ================= THEME & TOAST =================
+  function applySavedTheme() {
+    const saved = localStorage.getItem('nexus_theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', saved);
+    const icon = document.getElementById('themeIconSide');
+    if (icon) icon.className = saved === 'dark' ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill';
+  }
+
+  function toggleTheme() {
+    const curr = document.documentElement.getAttribute('data-theme') || 'dark';
+    const next = curr === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('nexus_theme', next);
+    const icon = document.getElementById('themeIconSide');
+    if (icon) icon.className = next === 'dark' ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill';
+    showToast(`Switched to ${next} mode`, 'bi-palette-fill');
+  }
+
+  function showToast(message, icon = 'bi-check-circle-fill', isError = false) {
+    const stack = document.getElementById('toastStack');
+    const el = document.createElement('div');
+    el.className = 'nexus-toast';
+    el.innerHTML = `<i class="bi ${icon}" style="color:${isError ? 'var(--danger)' : 'var(--success)'}; font-size:1rem;"></i><span>${escapeHtml(message)}</span>`;
+    stack.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = '0';
+      el.style.transform = 'translateY(-6px)';
+      el.style.transition = 'all 0.2s ease';
+      setTimeout(() => el.remove(), 220);
+    }, 2400);
+  }
+
+  // ================= AUTHENTICATION =================
+  function toggleLockKeyEye() {
+    const inp = document.getElementById('masterKeyInput');
+    const eye = document.getElementById('lockKeyEye');
+    if (inp.type === 'password') { inp.type = 'text'; eye.className = 'bi bi-eye-slash'; }
+    else { inp.type = 'password'; eye.className = 'bi bi-eye'; }
+  }
+
+  function unlockVault() {
+    const input = document.getElementById('masterKeyInput').value.trim();
+    const marker = document.getElementById('loginMarkerInput').value.trim();
+    const err = document.getElementById('lockError');
+    const btn = document.getElementById('unlockBtn');
+    const card = document.getElementById('lockCard');
+    err.style.display = "none";
+
+    if (!input || !marker) {
+      err.innerText = "Both Master Key and Login Marker are required.";
+      err.style.display = "block";
+      card.classList.remove('shake-anim'); void card.offsetWidth; card.classList.add('shake-anim');
+      return;
+    }
+
+    if (!IS_GAS) {
+      activeKey = input;
+      loginAuditData = {
+        authorized: true,
+        current: { time: 'Just now (Preview)', marker: marker },
+        previous: { time: 'Yesterday, 09:42 PM', marker: 'DEMO' },
+        history: [{ time: 'Just now (Preview)', marker: marker }, { time: 'Yesterday, 09:42 PM', marker: 'DEMO' }]
+      };
+      onVaultUnlocked();
+      return;
+    }
+
+    btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Verifying...';
+    google.script.run
+      .withSuccessHandler(res => {
+        btn.disabled = false; btn.innerHTML = '<i class="bi bi-unlock-fill me-1"></i> Unlock Vault';
+        if (res && res.authorized) {
+          activeKey = input;
+          loginAuditData = res;
+          onVaultUnlocked();
+        } else {
+          err.innerText = (res && res.error) || "Invalid master key.";
+          err.style.display = "block";
+          card.classList.remove('shake-anim'); void card.offsetWidth; card.classList.add('shake-anim');
+        }
+      })
+      .withFailureHandler(error => {
+        btn.disabled = false; btn.innerHTML = '<i class="bi bi-unlock-fill me-1"></i> Unlock Vault';
+        err.innerText = "Error: " + error.message;
+        err.style.display = "block";
+      })
+      .authenticateVault(input, marker);
+  }
+
+  function onVaultUnlocked() {
+    document.getElementById('lockScreen').style.display = "none";
+    document.getElementById('mainVaultApp').style.display = "flex";
+    preloadAllTabs();
+    navigateTab('links');
+    showToast('Vault unlocked securely', 'bi-shield-check');
+  }
+
+  function preloadAllTabs() {
+    loadLinksFeed();
+    loadEmailsFeed();
+    loadDocsFeed();
+    loadPhotosFeed();
+    loadBanksFeed();
+  }
+
+  function refreshAllFeeds() {
+    preloadAllTabs();
+    showToast('Syncing all vault tabs...', 'bi-arrow-clockwise');
+  }
+
+  function lockVault() {
+    activeKey = "";
+    document.getElementById('mainVaultApp').style.display = "none";
+    document.getElementById('lockScreen').style.display = "flex";
+    document.getElementById('masterKeyInput').value = "";
+    document.getElementById('loginMarkerInput').value = "";
+    showToast('Vault locked', 'bi-lock-fill');
+  }
+
+  function openLoginAudit() {
+    if (!loginAuditData) return;
+    const res = loginAuditData;
+    const current = res.current || {}, previous = res.previous;
+    document.getElementById('loginAuditSummary').innerHTML =
+      `<div class="p-2 rounded-3 mb-2" style="background:var(--surface-elevated); border:1px solid var(--border);"><b>This login:</b> ${escapeHtml(current.time || '')}<br><b>Marker:</b> <code>${escapeHtml(current.marker || '')}</code></div>` +
+      (previous ? `<div class="p-2 rounded-3" style="background:var(--surface-elevated); border:1px solid var(--border);"><b>Previous login:</b> ${escapeHtml(previous.time || '')}<br><b>Previous marker:</b> <code>${escapeHtml(previous.marker || '')}</code></div>` : '<div class="text-muted">No previous login recorded.</div>');
+    document.getElementById('loginAuditHistory').innerHTML = (res.history || []).slice(1).map(item =>
+      `<div class="py-2 border-top" style="border-color:var(--border) !important;"><b>${escapeHtml(item.time || '')}</b> · Marker: <code>${escapeHtml(item.marker || '')}</code></div>`
+    ).join('') || '<div class="text-muted py-2">No earlier activity recorded.</div>';
+    document.getElementById('loginAuditHistory').style.display = 'none';
+    document.getElementById('pastActivityButton').innerHTML = '<i class="bi bi-clock-history"></i> Show all past activity';
+    loginAuditModal.show();
+  }
+
+  function togglePastLoginActivity() {
+    const history = document.getElementById('loginAuditHistory');
+    const button = document.getElementById('pastActivityButton');
+    const isHidden = history.style.display === 'none';
+    history.style.display = isHidden ? 'block' : 'none';
+    button.innerHTML = isHidden ? '<i class="bi bi-clock-history"></i> Hide past activity' : '<i class="bi bi-clock-history"></i> Show all past activity';
+  }
+
+  // ================= PIN / STAR SYSTEM =================
+  function getPinKey(tab, item) {
+    const id = item.fileId || item.url || item.email || item.accountNumber || item.title || item.rowIndex;
+    return `${tab}::${id}`;
+  }
+
+  function isItemPinned(tab, item) {
+    return Boolean(pinnedIds[getPinKey(tab, item)]);
+  }
+
+  function togglePinItem(tab, item) {
+    const k = getPinKey(tab, item);
+    if (pinnedIds[k]) {
+      delete pinnedIds[k];
+      showToast('Removed from pinned favorites', 'bi-star');
+    } else {
+      pinnedIds[k] = true;
+      showToast('Pinned to favorites!', 'bi-star-fill');
+    }
+    localStorage.setItem('nexus_pinned_v2', JSON.stringify(pinnedIds));
+    renderCurrentTab();
+    if (currentTab === 'overview') renderOverview();
+  }
+
+  function togglePinnedFilter() {
+    onlyPinned = !onlyPinned;
+    document.getElementById('btnOnlyPinned').classList.toggle('active', onlyPinned);
+    renderCurrentTab();
+  }
+
+  // ================= NAVIGATION =================
+  const TAB_META = {
+    overview: { title: 'Vault Overview', subtitle: 'Your unified command center, pinned favorites & quick stats', fab: 'Quick Add' },
+    links: { title: 'Links Hub', subtitle: 'Saved bookmarks with live favicons, QR codes & instant search', fab: 'Add Link' },
+    emails: { title: 'Email Contacts', subtitle: 'Addresses, masked secrets, revision history & contact photos', fab: 'Add Email' },
+    docs: { title: 'Documents Vault', subtitle: 'Drive-backed files with full OCR text search', fab: 'Upload Doc' },
+    photos: { title: 'Photos Library', subtitle: 'Visual gallery with lightbox slideshow & quick downloads', fab: 'Add Photo' },
+    banks: { title: 'Bank Accounts', subtitle: 'Interactive vault cards with masked A/C & 1-click NEFT copy', fab: 'Add Bank' }
+  };
+
+  function navigateTab(tab) {
+    currentTab = tab;
+    ['overview', 'links', 'emails', 'docs', 'photos', 'banks'].forEach(t => {
+      document.getElementById(t + 'Section').style.display = (t === tab) ? 'block' : 'none';
+      const cap = t.charAt(0).toUpperCase() + t.slice(1);
+      const sBtn = document.getElementById('sideNav' + cap);
+      const mBtn = document.getElementById('btnNav' + cap);
+      if (sBtn) sBtn.classList.toggle('active', t === tab);
+      if (mBtn) mBtn.classList.toggle('active', t === tab);
+    });
+
+    const meta = TAB_META[tab];
+    document.getElementById('appTitle').innerText = meta.title;
+    document.getElementById('mobileTitle').innerText = meta.title;
+    document.getElementById('sectionSubtitle').innerText = meta.subtitle;
+    document.getElementById('fabText').innerText = meta.fab;
+    document.getElementById('sideFabText').innerText = meta.fab;
+    document.getElementById('heroAddText').innerText = meta.fab;
+    document.getElementById('feedToolbar').style.display = (tab === 'overview') ? 'none' : 'flex';
+    document.getElementById('btnOnlyPinned').style.display = (tab === 'overview') ? 'none' : 'inline-flex';
+
+    if (tab === 'overview') renderOverview();
+    else renderCurrentTab();
+  }
+
+  function openContextModal() {
+    if (currentTab === 'emails') openAddEmailModal();
+    else if (currentTab === 'photos') new bootstrap.Modal(document.getElementById('uploadPhotoModal')).show();
+    else if (currentTab === 'docs') new bootstrap.Modal(document.getElementById('uploadDocModal')).show();
+    else if (currentTab === 'banks') openAddBankModal();
+    else openAddLinkModal();
+  }
+
+  function updateSidebarCounts() {
+    document.getElementById('cntLinks').innerText = curatedLinks.length;
+    document.getElementById('cntEmails').innerText = emailContacts.length;
+    document.getElementById('cntDocs').innerText = documentRecords.length;
+    document.getElementById('cntPhotos').innerText = photoRecords.length;
+    document.getElementById('cntBanks').innerText = bankRecords.length;
+    const total = curatedLinks.length + emailContacts.length + documentRecords.length + photoRecords.length + bankRecords.length;
+    document.getElementById('cntOverview').innerText = total;
+    if (currentTab === 'overview') renderOverview();
+  }
+
+  // ================= OVERVIEW BENTO HUB =================
+  function renderOverview() {
+    const stats = [
+      { tab: 'links', label: 'Links', count: curatedLinks.length, icon: 'bi-link-45deg', bg: 'rgba(99,102,241,0.16)', color: '#818cf8' },
+      { tab: 'emails', label: 'Emails', count: emailContacts.length, icon: 'bi-envelope-at-fill', bg: 'rgba(14,165,233,0.16)', color: '#38bdf8' },
+      { tab: 'docs', label: 'Documents', count: documentRecords.length, icon: 'bi-file-earmark-text-fill', bg: 'rgba(245,158,11,0.16)', color: '#fbbf24' },
+      { tab: 'photos', label: 'Photos', count: photoRecords.length, icon: 'bi-images', bg: 'rgba(16,185,129,0.16)', color: '#34d399' },
+      { tab: 'banks', label: 'Banks', count: bankRecords.length, icon: 'bi-credit-card-2-front-fill', bg: 'rgba(244,63,94,0.16)', color: '#fb7185' }
+    ];
+
+    document.getElementById('bentoStats').innerHTML = stats.map(s => `
+      <div class="bento-stat-card" onclick="navigateTab('${s.tab}')">
+        <div class="bento-stat-ico" style="background:${s.bg}; color:${s.color};"><i class="bi ${s.icon}"></i></div>
+        <div class="fs-4 fw-bold" style="line-height:1.1;">${s.count}</div>
+        <div class="text-muted small fw-semibold mt-1">${s.label}</div>
+      </div>
+    `).join('');
+
+    const allItems = [
+      ...curatedLinks.map(x => ({ tab: 'links', title: x.title, sub: x.url, date: x.dateAdded, rawDate: x.rawDate || 0, icon: 'bi-link-45deg', item: x })),
+      ...emailContacts.map(x => ({ tab: 'emails', title: x.name, sub: x.email, date: x.dateAdded, rawDate: x.rawDate || 0, icon: 'bi-envelope-at', item: x })),
+      ...documentRecords.map(x => ({ tab: 'docs', title: x.fileName, sub: x.category, date: x.uploadDate, rawDate: x.rawDate || 0, icon: 'bi-file-earmark-text', item: x })),
+      ...photoRecords.map(x => ({ tab: 'photos', title: x.title, sub: x.category, date: x.uploadDate, rawDate: x.rawDate || 0, icon: 'bi-image', item: x })),
+      ...bankRecords.map(x => ({ tab: 'banks', title: x.bankName, sub: `${x.holderName || ''} · ${maskAcc(x.accountNumber)}`, date: x.dateAdded, rawDate: x.rawDate || 0, icon: 'bi-bank', item: x }))
+    ];
+
+    const pinnedList = allItems.filter(x => isItemPinned(x.tab, x.item));
+    document.getElementById('pinnedCountLabel').innerText = `${pinnedList.length} pinned`;
+    const pinGrid = document.getElementById('overviewPinnedGrid');
+    if (!pinnedList.length) {
+      pinGrid.innerHTML = `<div class="vault-card text-muted small">Click the <i class="bi bi-star text-warning"></i> star icon on any item to pin it here for instant access.</div>`;
+    } else {
+      pinGrid.innerHTML = '';
+      pinnedList.forEach(x => pinGrid.appendChild(createMiniOverviewCard(x)));
+    }
+
+    const recentList = allItems.slice().sort((a, b) => b.rawDate - a.rawDate).slice(0, 6);
+    const recGrid = document.getElementById('overviewRecentGrid');
+    recGrid.innerHTML = '';
+    if (!recentList.length) {
+      recGrid.innerHTML = `<div class="vault-card text-muted small">No records yet. Use Quick Capture above to add your first item.</div>`;
+    } else {
+      recentList.forEach(x => recGrid.appendChild(createMiniOverviewCard(x)));
+    }
+  }
+
+  function createMiniOverviewCard(x) {
+    const div = document.createElement('div');
+    div.className = 'vault-card';
+    div.style.cursor = 'pointer';
+    div.onclick = () => navigateTab(x.tab);
+    div.innerHTML = `
+      <div class="d-flex align-items-center justify-content-between mb-1">
+        <span class="badge-tag"><i class="bi ${x.icon}"></i> ${escapeHtml(x.tab.toUpperCase())}</span>
+        <span class="text-muted" style="font-size:0.7rem;">${escapeHtml(x.date)}</span>
+      </div>
+      <div class="fw-bold small text-truncate mt-1">${escapeHtml(x.title)}</div>
+      <div class="text-muted text-truncate" style="font-size:0.74rem;">${escapeHtml(x.sub)}</div>
+    `;
+    return div;
+  }
+
+  // ================= COMMAND PALETTE (⌘K) =================
+  function openCommandPalette() {
+    commandPaletteModal.show();
+  }
+
+  function renderCommandResults(query) {
+    const q = (query || '').toLowerCase().trim();
+    const container = document.getElementById('cmdPaletteResults');
+    const pool = [];
+
+    curatedLinks.forEach((x, idx) => pool.push({ type: 'Link', tab: 'links', label: x.title, sub: x.url, icon: 'bi-link-45deg', action: () => window.open(x.url, '_blank') }));
+    emailContacts.forEach((x, idx) => pool.push({ type: 'Email', tab: 'emails', label: x.name, sub: `${x.email} (${x.company || x.category})`, icon: 'bi-envelope-at', action: () => { copyToClipboard(x.email); commandPaletteModal.hide(); } }));
+    documentRecords.forEach((x, idx) => pool.push({ type: 'Doc', tab: 'docs', label: x.fileName, sub: x.category, icon: 'bi-file-earmark-text', action: () => window.open(x.viewUrl, '_blank') }));
+    photoRecords.forEach((x, idx) => pool.push({ type: 'Photo', tab: 'photos', label: x.title, sub: x.category, icon: 'bi-image', action: () => { commandPaletteModal.hide(); navigateTab('photos'); viewPhotoByObject(x, photoRecords); } }));
+    bankRecords.forEach((x, idx) => pool.push({ type: 'Bank', tab: 'banks', label: `${x.bankName} (${x.branch || 'Main'})`, sub: `A/C: ${maskAcc(x.accountNumber)} · IFSC: ${x.ifsc}`, icon: 'bi-bank', action: () => { copyBankFull(x); commandPaletteModal.hide(); } }));
+
+    const matches = !q ? pool.slice(0, 12) : pool.filter(p => {
+      const s = `${p.type} ${p.label} ${p.sub}`.toLowerCase();
+      return s.includes(q) || hasLetterMatch(s, q);
+    }).slice(0, 15);
+
+    container.innerHTML = '';
+    if (!matches.length) {
+      container.innerHTML = '<div class="text-center text-muted py-4 small">No matching items across your vault.</div>';
+      return;
+    }
+
+    matches.forEach(m => {
+      const row = document.createElement('div');
+      row.className = 'sugg-item rounded-3';
+      row.onclick = m.action;
+      row.innerHTML = `
+        <div class="badge-tag"><i class="bi ${m.icon}"></i> ${m.type}</div>
+        <div class="flex-grow-1 text-truncate">
+          <div class="fw-semibold small text-truncate">${escapeHtml(m.label)}</div>
+          <div class="text-muted text-truncate" style="font-size:0.72rem;">${escapeHtml(m.sub)}</div>
+        </div>
+        <span class="text-muted small"><i class="bi bi-arrow-return-left"></i></span>
+      `;
+      container.appendChild(row);
+    });
+  }
+
+  // ================= MASTER SEARCH =================
+  function handleMasterSearch(query) {
+    const q = (query || "").trim();
+    const clearBtn = document.getElementById('searchClearBtn');
+    const drop = document.getElementById('suggestionsDropdown');
+    clearBtn.style.display = q ? 'inline' : 'none';
+
+    if (currentTab !== 'overview') renderCurrentTab();
+
+    if (!q) { drop.style.display = 'none'; return; }
+
+    clearTimeout(searchDebounceTimer);
+    searchDebounceTimer = setTimeout(() => {
+      if (!IS_GAS) {
+        const localSuggs = [];
+        curatedLinks.forEach(r => { if (`${r.title} ${r.url}`.toLowerCase().includes(q.toLowerCase())) localSuggs.push({ type: 'Links', label: r.title, subtext: r.category, actionUrl: r.url, icon: 'bi-link-45deg' }); });
+        emailContacts.forEach(r => { if (`${r.name} ${r.email}`.toLowerCase().includes(q.toLowerCase())) localSuggs.push({ type: 'Emails', label: r.name, subtext: r.email, actionUrl: 'mailto:' + r.email, icon: 'bi-envelope-at' }); });
+        renderSuggestions(localSuggs.slice(0, 8));
+        return;
+      }
+      google.script.run.withSuccessHandler(renderSuggestions).getMasterSuggestions(q, activeKey);
+    }, 180);
+  }
+
+  function renderSuggestions(list) {
+    const drop = document.getElementById('suggestionsDropdown');
+    if (!list || !list.length) { drop.style.display = 'none'; return; }
+    drop.innerHTML = '';
+    list.forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'sugg-item';
+      div.onclick = () => {
+        drop.style.display = 'none';
+        if (item.actionUrl) window.open(item.actionUrl, item.actionUrl.startsWith('mailto:') ? '_self' : '_blank');
+        else { document.getElementById('masterSearchInput').value = item.label; handleMasterSearch(item.label); }
+      };
+      div.innerHTML = `
+        <div class="badge-tag"><i class="bi ${item.icon}"></i> ${escapeHtml(item.type || '')}</div>
+        <div class="flex-grow-1 text-truncate">
+          <div class="fw-semibold small text-truncate">${escapeHtml(item.label)}</div>
+          <div class="text-muted text-truncate" style="font-size:0.72rem;">${escapeHtml(item.subtext)}</div>
+        </div>
+        <i class="bi bi-arrow-up-right text-muted small"></i>
+      `;
+      drop.appendChild(div);
+    });
+    drop.style.display = 'block';
+  }
+
+  function clearSearch() {
+    document.getElementById('masterSearchInput').value = '';
+    document.getElementById('searchClearBtn').style.display = 'none';
+    document.getElementById('suggestionsDropdown').style.display = 'none';
+    if (currentTab !== 'overview') renderCurrentTab();
+  }
+
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.search-box-wrap')) {
+      document.getElementById('suggestionsDropdown').style.display = 'none';
+    }
+  });
+
+  // ================= TOOLBAR CONTROLS =================
+  function toggleViewMode() {
+    viewMode = viewMode === 'grid' ? 'list' : 'grid';
+    document.getElementById('viewModeIcon').className = viewMode === 'grid' ? 'bi bi-grid-fill' : 'bi bi-list-ul';
+    document.getElementById('viewModeLabel').innerText = viewMode === 'grid' ? 'Grid' : 'List';
+    renderCurrentTab();
+  }
+
+  function changeSort(order) {
+    currentSort = order;
+    const labels = { newest: 'Newest', oldest: 'Oldest', az: 'A–Z', za: 'Z–A' };
+    document.getElementById('sortLabel').innerText = labels[order] || 'Sort';
+    document.querySelectorAll('#sortDropdownBtn + .dropdown-menu .dropdown-item').forEach(el => el.classList.remove('active'));
+    const activeEl = document.getElementById('sortItem_' + order);
+    if (activeEl) activeEl.classList.add('active');
+    renderCurrentTab();
+  }
+
+  function toggleGrouping() {
+    isGrouped = !isGrouped;
+    document.getElementById('btnGroupToggle').classList.toggle('active', isGrouped);
+    document.getElementById('groupIcon').className = isGrouped ? 'bi bi-folder2-open' : 'bi bi-folder';
+    document.getElementById('groupActions').classList.toggle('d-none', !isGrouped);
+    renderCurrentTab();
+  }
+
+  function toggleGroupCollapse(groupId) {
+    collapsedGroups[groupId] = !collapsedGroups[groupId];
+    const el = document.getElementById(groupId);
+    const icon = document.getElementById('icon_' + groupId);
+    if (el) el.style.display = collapsedGroups[groupId] ? 'none' : 'block';
+    if (icon) icon.className = collapsedGroups[groupId] ? 'bi bi-chevron-right text-muted' : 'bi bi-chevron-down text-muted';
+  }
+
+  function expandAllGroups() {
+    Object.keys(collapsedGroups).forEach(k => collapsedGroups[k] = false);
+    document.querySelectorAll('.category-group-body').forEach(el => el.style.display = 'block');
+    document.querySelectorAll('.category-group-header .bi-chevron-right').forEach(i => i.className = 'bi bi-chevron-down text-muted');
+  }
+
+  function collapseAllGroups() {
+    document.querySelectorAll('.category-group-body').forEach(el => { el.style.display = 'none'; collapsedGroups[el.id] = true; });
+    document.querySelectorAll('.category-group-header .bi-chevron-down').forEach(i => i.className = 'bi bi-chevron-right text-muted');
+  }
+
+  function scrollToTop() { window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  window.addEventListener('scroll', () => {
+    const btn = document.getElementById('backToTopBtn');
+    if (btn) btn.style.display = window.scrollY > 240 ? 'inline-flex' : 'none';
+  });
+
+  function sortItems(list, titleProp = 'title') {
+    const arr = list.slice();
+    arr.sort((a, b) => {
+      const pa = isItemPinned(currentTab, a) ? 1 : 0;
+      const pb = isItemPinned(currentTab, b) ? 1 : 0;
+      if (pa !== pb) return pb - pa; // Pinned items always float to top
+
+      if (currentSort === 'newest') return (b.rawDate || b.rowIndex || 0) - (a.rawDate || a.rowIndex || 0);
+      if (currentSort === 'oldest') return (a.rawDate || a.rowIndex || 0) - (b.rawDate || b.rowIndex || 0);
+      if (currentSort === 'az') return String(a[titleProp] || '').localeCompare(String(b[titleProp] || ''));
+      if (currentSort === 'za') return String(b[titleProp] || '').localeCompare(String(a[titleProp] || ''));
+      return 0;
+    });
+    return arr;
+  }
+
+  function renderCategoryChips(scrollerId, allItems, activeCat, onSelectCallback) {
+    const scroller = document.getElementById(scrollerId);
+    if (!scroller) return;
+    const counts = {};
+    allItems.forEach(item => {
+      const cat = (item.category || item.branch || 'General').trim() || 'General';
+      counts[cat] = (counts[cat] || 0) + 1;
+    });
+    const uniqueCats = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+    scroller.innerHTML = '';
+
+    const addChip = (label, count, isActive, onClick) => {
+      const chip = document.createElement('span');
+      chip.className = 'cat-chip' + (isActive ? ' active' : '');
+      chip.innerHTML = `${escapeHtml(label)} <span style="opacity:0.75; font-size:0.68rem;">(${count})</span>`;
+      chip.onclick = onClick;
+      scroller.appendChild(chip);
+    };
+
+    addChip('All', allItems.length, activeCat === 'All', () => onSelectCallback('All'));
+    uniqueCats.forEach(cat => addChip(cat, counts[cat], activeCat.toLowerCase() === cat.toLowerCase(), () => onSelectCallback(cat)));
+  }
+
+  function renderGroupedCards(container, sortedItems, renderCardFn, isPhotos = false) {
+    container.innerHTML = '';
+    if (!sortedItems.length) {
+      container.innerHTML = '<div class="vault-card text-center text-muted py-5">No matching records found.</div>';
+      return;
+    }
+    const groups = {};
+    sortedItems.forEach(item => {
+      const cat = (item.category || item.branch || 'General').trim() || 'General';
+      if (!groups[cat]) groups[cat] = [];
+      groups[cat].push(item);
+    });
+
+    Object.keys(groups).forEach(cat => {
+      const items = groups[cat];
+      const safeId = 'grp_' + currentTab + '_' + cat.replace(/[^a-zA-Z0-9]/g, '_');
+      const isCollapsed = Boolean(collapsedGroups[safeId]);
+      const grp = document.createElement('div');
+      grp.className = 'category-group';
+      grp.innerHTML = `
+        <div class="category-group-header" onclick="toggleGroupCollapse('${safeId}')">
+          <div class="d-flex align-items-center gap-2 fw-bold small">
+            <i class="bi bi-folder-fill text-primary"></i>
+            <span>${escapeHtml(cat)}</span>
+            <span class="badge-tag">${items.length}</span>
+          </div>
+          <i id="icon_${safeId}" class="bi ${isCollapsed ? 'bi-chevron-right' : 'bi-chevron-down'} text-muted"></i>
+        </div>
+      `;
+      const body = document.createElement('div');
+      body.className = 'category-group-body';
+      body.id = safeId;
+      if (isCollapsed) body.style.display = 'none';
+
+      const grid = document.createElement('div');
+      grid.className = isPhotos ? 'photos-grid' : ('vault-grid' + (viewMode === 'list' ? ' list-mode' : ''));
+      items.forEach((it, idx) => grid.appendChild(renderCardFn(it, idx)));
+      body.appendChild(grid);
+      grp.appendChild(body);
+      container.appendChild(grp);
+    });
+  }
+
+  function updateFeedToolbar(total, filtered) {
+    const badge = document.getElementById('feedCountBadge');
+    if (badge) badge.innerText = filtered < total ? `${filtered} of ${total}` : `${total} items`;
+  }
+
+  function renderCurrentTab() {
+    if (currentTab === 'links') renderLinksFeed();
+    else if (currentTab === 'emails') renderEmailsFeed();
+    else if (currentTab === 'docs') renderDocsFeed();
+    else if (currentTab === 'photos') renderPhotosFeed();
+    else if (currentTab === 'banks') renderBanksFeed();
+  }
+
+  // ================= 1. LINKS HUB =================
+  function getDomainHost(url) {
+    try { return new URL(url.startsWith('http') ? url : 'https://' + url).hostname.replace(/^www\./, ''); }
+    catch (e) { return 'web'; }
+  }
+
+  function openQRModal(title, text) {
+    document.getElementById('qrModalTitle').innerText = title || 'Share QR';
+    document.getElementById('qrModalText').innerText = text;
+    document.getElementById('qrModalImg').src = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' + encodeURIComponent(text);
+    qrShareModal.show();
+  }
+
+  function openAddLinkModal(show = true) {
+    document.getElementById('linkEditRow').value = '';
+    ['linkTitle', 'linkUrl', 'linkDescription'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('linkCategory').value = 'General';
+    document.getElementById('linkAutoCatHint').style.display = 'none';
+    document.querySelector('#saveLinkModal .modal-title').innerHTML = '<i class="bi bi-bookmark-plus me-2 text-primary"></i>Save Link';
+    document.getElementById('saveLinkBtn').innerText = 'Save Link';
+    if (show) new bootstrap.Modal(document.getElementById('saveLinkModal')).show();
+  }
+
+  function editUsefulLink(idx) {
+    const item = curatedLinks[idx]; if (!item) return;
+    document.getElementById('linkEditRow').value = item.rowIndex;
+    document.getElementById('linkTitle').value = item.title || '';
+    document.getElementById('linkUrl').value = item.url || '';
+    document.getElementById('linkCategory').value = item.category || 'General';
+    document.getElementById('linkDescription').value = item.description || '';
+    document.getElementById('linkAutoCatHint').style.display = 'none';
+    document.querySelector('#saveLinkModal .modal-title').innerHTML = '<i class="bi bi-pencil-square me-2 text-primary"></i>Edit Link';
+    document.getElementById('saveLinkBtn').innerText = 'Update Link';
+    new bootstrap.Modal(document.getElementById('saveLinkModal')).show();
+  }
+
+  function saveCuratedLink() {
+    const rowIndex = document.getElementById('linkEditRow').value;
+    const title = document.getElementById('linkTitle').value.trim();
+    let url = document.getElementById('linkUrl').value.trim();
+    const cat = document.getElementById('linkCategory').value;
+    const description = document.getElementById('linkDescription').value.trim();
+    const btn = document.getElementById('saveLinkBtn');
+    if (!url) { showToast('Please provide a valid URL', 'bi-exclamation-triangle-fill', true); return; }
+
+    if (!IS_GAS) {
+      if (!url.startsWith('http')) url = 'https://' + url;
+      if (rowIndex) {
+        const it = curatedLinks.find(x => String(x.rowIndex) === String(rowIndex));
+        if (it) Object.assign(it, { title: title || url, url, category: cat, description });
+      } else {
+        curatedLinks.unshift({ rowIndex: Date.now(), title: title || url, url, category: cat, description, dateAdded: 'Today', rawDate: Date.now() });
+      }
+      bootstrap.Modal.getInstance(document.getElementById('saveLinkModal')).hide();
+      openAddLinkModal(false);
+      renderLinksFeed();
+      updateSidebarCounts();
+      showToast(rowIndex ? 'Link updated!' : 'Link saved!');
+      return;
+    }
+
+    btn.disabled = true; btn.innerText = rowIndex ? 'Updating...' : 'Saving...';
+    google.script.run.withSuccessHandler(res => {
+      btn.disabled = false; btn.innerText = rowIndex ? 'Update Link' : 'Save Link';
+      if (res && res.success) {
+        bootstrap.Modal.getInstance(document.getElementById('saveLinkModal')).hide();
+        openAddLinkModal(false);
+        loadLinksFeed();
+        showToast(rowIndex ? 'Link updated!' : 'Link saved!');
+      } else showToast((res && res.error) || 'Could not save link', 'bi-x-circle', true);
+    }).saveUsefulLink({ key: activeKey, rowIndex, title: title || url, url, category: cat, description });
+  }
+
+  function deleteUsefulLinkRecord(rowIndex) {
+    if (!confirm('Delete this saved link?')) return;
+    if (!IS_GAS) {
+      curatedLinks = curatedLinks.filter(x => String(x.rowIndex) !== String(rowIndex));
+      renderLinksFeed(); updateSidebarCounts(); showToast('Link deleted');
+      return;
+    }
+    google.script.run.withSuccessHandler(res => {
+      if (res && res.success) { loadLinksFeed(); showToast('Link deleted'); }
+      else showToast((res && res.error) || 'Could not delete link', 'bi-x-circle', true);
+    }).deleteUsefulLink(rowIndex, activeKey);
+  }
+
+  function renderLinksFeed() {
+    const q = (document.getElementById('masterSearchInput').value || '').toLowerCase().trim();
+    const activeCat = activeTabCategory.links;
+    const filtered = curatedLinks.filter(item => {
+      if (onlyPinned && !isItemPinned('links', item)) return false;
+      const cat = (item.category || 'General').trim();
+      if (activeCat !== 'All' && cat.toLowerCase() !== activeCat.toLowerCase()) return false;
+      if (q) {
+        const combined = `${item.title} ${item.url} ${cat} ${item.description}`.toLowerCase();
+        return combined.includes(q) || hasLetterMatch(combined, q);
+      }
+      return true;
+    });
+
+    renderCategoryChips('linksCatScroller', curatedLinks, activeCat, cat => { activeTabCategory.links = cat; renderLinksFeed(); });
+    updateFeedToolbar(curatedLinks.length, filtered.length);
+    const sorted = sortItems(filtered, 'title');
+    const container = document.getElementById('linksResultContainer');
+
+    const createCard = (item) => {
+      const idx = curatedLinks.indexOf(item);
+      const pinned = isItemPinned('links', item);
+      const host = getDomainHost(item.url);
+      const card = document.createElement('div');
+      card.className = 'vault-card' + (pinned ? ' pinned' : '');
+      card.innerHTML = `
+        <div>
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="badge-tag">${escapeHtml(item.category)}</span>
+            <div class="d-flex align-items-center gap-2">
+              <span class="text-muted" style="font-size:0.7rem;">${escapeHtml(item.dateAdded)}</span>
+              <button class="btn-card-act star ${pinned ? 'active' : ''}" onclick="togglePinItem('links', curatedLinks[${idx}])" title="Pin favorite"><i class="bi bi-star${pinned ? '-fill' : ''}"></i></button>
+            </div>
+          </div>
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <div class="favicon-box">
+              <img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64" onerror="this.style.display='none'; this.parentElement.innerHTML='<i class=\\'bi bi-globe text-primary\\'></i>'" alt="">
+            </div>
+            <div class="min-w-0 flex-grow-1">
+              <div class="fw-bold small text-truncate">${escapeHtml(item.title)}</div>
+              <div class="text-muted font-mono text-truncate" style="font-size:0.71rem;">${escapeHtml(host)}</div>
+            </div>
+          </div>
+          ${item.description ? `<div class="text-muted small mb-2" style="font-size:0.77rem; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">${escapeHtml(item.description)}</div>` : ''}
+        </div>
+        <div class="d-flex justify-content-between align-items-center pt-2 border-top" style="border-color:var(--border) !important;">
+          <div class="d-flex gap-1">
+            <a href="${escapeAttr(item.url)}" target="_blank" rel="noopener" class="btn-card-act text-primary"><i class="bi bi-box-arrow-up-right"></i> Open</a>
+            <button class="btn-card-act" onclick="copyToClipboard(curatedLinks[${idx}].url, this)"><i class="bi bi-copy"></i></button>
+            <button class="btn-card-act" onclick="openQRModal(curatedLinks[${idx}].title, curatedLinks[${idx}].url)" title="QR Code"><i class="bi bi-qr-code"></i></button>
+          </div>
+          <div class="d-flex gap-1">
+            <button class="btn-card-act" onclick="editUsefulLink(${idx})"><i class="bi bi-pencil-square"></i></button>
+            <button class="btn-card-act danger" onclick="deleteUsefulLinkRecord(${item.rowIndex})"><i class="bi bi-trash"></i></button>
+          </div>
+        </div>
+      `;
+      return card;
+    };
+
+    if (isGrouped) renderGroupedCards(container, sorted, createCard);
+    else {
+      container.innerHTML = '';
+      if (!sorted.length) { container.innerHTML = '<div class="vault-card text-center text-muted py-5">No saved links found.</div>'; return; }
+      const grid = document.createElement('div');
+      grid.className = 'vault-grid' + (viewMode === 'list' ? ' list-mode' : '');
+      sorted.forEach(item => grid.appendChild(createCard(item)));
+      container.appendChild(grid);
+    }
+  }
+
+  function loadLinksFeed(q = "") {
+    if (!IS_GAS) { curatedLinks = DEMO_STORE.links.slice(); renderLinksFeed(); updateSidebarCounts(); return; }
+    google.script.run.withSuccessHandler(links => {
+      curatedLinks = links || [];
+      loadedTabs.links = true;
+      if (currentTab === 'links') renderLinksFeed();
+      updateSidebarCounts();
+    }).withFailureHandler(err => {
+      document.getElementById('linksResultContainer').innerHTML = `<div class="text-danger small">${escapeHtml(err.message)}</div>`;
+    }).searchUsefulLinks(q, "All", activeKey);
+  }
+
+  // ================= 2. EMAILS DIRECTORY =================
+  function generateStrongSecret() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*';
+    let pass = '';
+    for (let i = 0; i < 14; i++) pass += chars.charAt(Math.floor(Math.random() * chars.length));
+    document.getElementById('emailNotes').value = pass;
+    showToast('Generated 14-char strong password', 'bi-key-fill');
+  }
+
+  function handleDomainChange(val) {
+    const customInput = document.getElementById('customDomainInput');
+    if (val === 'CUSTOM') { customInput.classList.remove('d-none'); customInput.focus(); }
+    else customInput.classList.add('d-none');
+  }
+
+  function openAddEmailModal() {
+    document.getElementById('emailEditRow').value = '';
+    ['emailName', 'emailPrefix', 'customDomainInput', 'emailCompany', 'emailNotes', 'emailPhotoInput'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('emailDomainSelect').value = '@gmail.com';
+    document.getElementById('customDomainInput').classList.add('d-none');
+    document.getElementById('emailCategory').value = 'Personal';
+    document.getElementById('emailMsg').style.display = 'none';
+    document.getElementById('emailAutoCatHint').style.display = 'none';
+    document.querySelector('#saveEmailModal .modal-title').innerHTML = '<i class="bi bi-envelope-plus me-2 text-primary"></i>Add Contact';
+    document.getElementById('saveEmailBtn').innerText = 'Save Contact';
+    new bootstrap.Modal(document.getElementById('saveEmailModal')).show();
+  }
+
+  function editEmailContact(idx) {
+    const c = emailContacts[idx]; if (!c) return;
+    document.getElementById('emailEditRow').value = c.rowIndex;
+    document.getElementById('emailName').value = c.name || '';
+    const parts = (c.email || '').split('@');
+    document.getElementById('emailPrefix').value = parts[0] || '';
+    const domain = parts.length > 1 ? '@' + parts.slice(1).join('@') : '';
+    const select = document.getElementById('emailDomainSelect');
+    if (Array.from(select.options).some(o => o.value === domain)) {
+      select.value = domain; document.getElementById('customDomainInput').classList.add('d-none');
+    } else {
+      select.value = 'CUSTOM'; document.getElementById('customDomainInput').value = domain; document.getElementById('customDomainInput').classList.remove('d-none');
+    }
+    document.getElementById('emailCategory').value = c.category || 'General';
+    document.getElementById('emailCompany').value = c.company || '';
+    document.getElementById('emailNotes').value = c.notes || '';
+    document.getElementById('emailPhotoInput').value = '';
+    document.getElementById('emailMsg').style.display = 'none';
+    document.getElementById('emailAutoCatHint').style.display = 'none';
+    document.querySelector('#saveEmailModal .modal-title').innerHTML = '<i class="bi bi-pencil-square me-2 text-primary"></i>Edit Contact';
+    document.getElementById('saveEmailBtn').innerText = 'Update Contact';
+    new bootstrap.Modal(document.getElementById('saveEmailModal')).show();
+  }
+
+  function saveEmailAction() {
+    const rowIndex = document.getElementById('emailEditRow').value;
+    const name = document.getElementById('emailName').value.trim();
+    const prefix = document.getElementById('emailPrefix').value.trim();
+    const domainChoice = document.getElementById('emailDomainSelect').value;
+    const customDomain = document.getElementById('customDomainInput').value.trim();
+    const category = document.getElementById('emailCategory').value;
+    const company = document.getElementById('emailCompany').value.trim();
+    const notes = document.getElementById('emailNotes').value.trim();
+    const photoInput = document.getElementById('emailPhotoInput');
+    const btn = document.getElementById('saveEmailBtn');
+    const msg = document.getElementById('emailMsg');
+    if (!prefix) { showToast('Enter email username/prefix', 'bi-exclamation-triangle', true); return; }
+    const domain = domainChoice === 'CUSTOM' ? (customDomain.startsWith('@') ? customDomain : '@' + customDomain) : domainChoice;
+    const fullEmail = prefix.includes('@') ? prefix : prefix + domain;
+
+    if (!IS_GAS) {
+      if (rowIndex) {
+        const it = emailContacts.find(x => String(x.rowIndex) === String(rowIndex));
+        if (it) {
+          if (it.notes && it.notes !== notes) it.history.push({ note: it.notes, replacedAt: 'Just now' });
+          Object.assign(it, { name: name || fullEmail, email: fullEmail, category, company, notes });
+        }
+      } else {
+        emailContacts.unshift({ rowIndex: Date.now(), name: name || fullEmail, email: fullEmail, category, company, notes, dateAdded: 'Today', rawDate: Date.now(), history: [], photoId: '' });
+      }
+      bootstrap.Modal.getInstance(document.getElementById('saveEmailModal')).hide();
+      renderEmailsFeed(); updateSidebarCounts(); showToast('Contact saved!');
+      return;
+    }
+
+    const submit = photoData => {
+      btn.disabled = true; btn.innerText = 'Saving...';
+      msg.style.display = 'block'; msg.className = 'small mb-2 text-primary'; msg.innerText = 'Saving contact...';
+      google.script.run.withSuccessHandler(res => {
+        btn.disabled = false; btn.innerText = rowIndex ? 'Update Contact' : 'Save Contact';
+        if (res && res.success) {
+          bootstrap.Modal.getInstance(document.getElementById('saveEmailModal')).hide();
+          msg.style.display = 'none';
+          loadEmailsFeed();
+          showToast(rowIndex ? 'Contact updated!' : 'Contact saved!');
+        } else { msg.className = 'small mb-2 text-danger'; msg.innerText = (res && res.error) || 'Failed.'; }
+      }).saveEmailContact({ key: activeKey, rowIndex, name: name || fullEmail, email: fullEmail, category, company, notes, photoData: photoData || '' });
+    };
+
+    const file = photoInput.files[0];
+    if (file) {
+      const reader = new FileReader(); reader.onload = e => submit(e.target.result); reader.readAsDataURL(file);
+    } else submit('');
+  }
+
+  function deleteEmailRecord(idx) {
+    const c = emailContacts[idx]; if (!c || !confirm(`Delete contact "${c.name}"?`)) return;
+    if (!IS_GAS) { emailContacts.splice(idx, 1); renderEmailsFeed(); updateSidebarCounts(); showToast('Contact deleted'); return; }
+    google.script.run.withSuccessHandler(res => {
+      if (res && res.success) { loadEmailsFeed(); showToast('Contact deleted'); }
+      else showToast((res && res.error) || 'Could not delete contact', 'bi-x-circle', true);
+    }).deleteEmailContact(c.rowIndex, activeKey);
+  }
+
+  function toggleSecretVisibility(idx) {
+    revealedSecrets[idx] = !revealedSecrets[idx];
+    const textEl = document.getElementById(`secretText_${idx}`);
+    const iconEl = document.getElementById(`secretIcon_${idx}`);
+    if (textEl && emailContacts[idx]) textEl.innerText = revealedSecrets[idx] ? emailContacts[idx].notes : '••••••••';
+    if (iconEl) iconEl.className = revealedSecrets[idx] ? 'bi bi-eye-slash' : 'bi bi-eye';
+  }
+
+  function showNoteHistory(idx) {
+    const c = emailContacts[idx]; if (!c) return;
+    document.getElementById('noteHistoryTitle').innerText = `${c.name} · Note History`;
+    const history = (c.history || []).slice().reverse();
+    const entries = [{ note: c.notes || '(Empty note)', replacedAt: 'Current note', current: true }, ...history];
+    document.getElementById('noteHistoryBody').innerHTML = entries.map(e => `
+      <div class="history-item">
+        <div class="d-flex justify-content-between mb-1">
+          <span class="badge ${e.current ? 'bg-success' : 'bg-secondary'}">${e.current ? 'Current' : 'Previous'}</span>
+          <small class="text-muted">${escapeHtml(e.current ? 'Now' : e.replacedAt || '')}</small>
+        </div>
+        <div class="font-mono small">${escapeHtml(e.note || '(Empty)')}</div>
+      </div>
+    `).join('');
+    noteHistoryModal.show();
+  }
+
+  function viewContactPhoto(idx) {
+    const c = emailContacts[idx]; if (!c || !c.photoId) return;
+    google.script.run.withSuccessHandler(res => {
+      if (res && res.success) viewPhotoPreview(res.dataUrl, encodeURIComponent(c.name || 'Contact Photo'), 'Private Contact Photo', res.dataUrl);
+      else showToast((res && res.error) || 'Could not load photo', 'bi-x-circle', true);
+    }).getContactPhoto(c.photoId, activeKey);
+  }
+
+  function renderEmailsFeed() {
+    const q = (document.getElementById('masterSearchInput').value || '').toLowerCase().trim();
+    const activeCat = activeTabCategory.emails;
+    const filtered = emailContacts.filter(item => {
+      if (onlyPinned && !isItemPinned('emails', item)) return false;
+      const cat = (item.category || 'General').trim();
+      if (activeCat !== 'All' && cat.toLowerCase() !== activeCat.toLowerCase()) return false;
+      if (q) {
+        const combined = `${item.name} ${item.email} ${cat} ${item.company} ${item.notes}`.toLowerCase();
+        return combined.includes(q) || hasLetterMatch(combined, q);
+      }
+      return true;
+    });
+
+    renderCategoryChips('emailsCatScroller', emailContacts, activeCat, cat => { activeTabCategory.emails = cat; renderEmailsFeed(); });
+    updateFeedToolbar(emailContacts.length, filtered.length);
+    const sorted = sortItems(filtered, 'name');
+    const container = document.getElementById('emailsResultContainer');
+
+    const createCard = item => {
+      const idx = emailContacts.indexOf(item);
+      const pinned = isItemPinned('emails', item);
+      const initials = (item.name || item.email || 'U').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+      const card = document.createElement('div');
+      card.className = 'vault-card' + (pinned ? ' pinned' : '');
+      const secretRow = item.notes ? `
+        <div class="d-flex align-items-center justify-content-between mt-2">
+          <div class="secret-pill" onclick="toggleSecretVisibility(${idx})">
+            <i id="secretIcon_${idx}" class="bi ${revealedSecrets[idx] ? 'bi-eye-slash' : 'bi-eye'}"></i>
+            <span id="secretText_${idx}" class="text-truncate">${revealedSecrets[idx] ? escapeHtml(item.notes) : '••••••••'}</span>
+          </div>
+          <button class="btn-card-act" onclick="copyToClipboard(emailContacts[${idx}].notes, this)"><i class="bi bi-copy"></i> Secret</button>
+        </div>` : '';
+
+      card.innerHTML = `
+        <div>
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+            <div class="d-flex align-items-center gap-2 min-w-0">
+              <div class="contact-avatar">${escapeHtml(initials)}</div>
+              <div class="min-w-0">
+                <div class="fw-bold small text-truncate">${escapeHtml(item.name)}</div>
+                <div class="text-muted text-truncate" style="font-size:0.72rem;">${escapeHtml(item.company || item.category)}</div>
+              </div>
+            </div>
+            <div class="d-flex align-items-center gap-1 flex-shrink-0">
+              <span class="badge-tag">${escapeHtml(item.category)}</span>
+              <button class="btn-card-act star ${pinned ? 'active' : ''}" onclick="togglePinItem('emails', emailContacts[${idx}])"><i class="bi bi-star${pinned ? '-fill' : ''}"></i></button>
+            </div>
+          </div>
+
+          <div class="info-bar">
+            <span class="small font-mono text-truncate"><i class="bi bi-envelope text-primary me-1"></i>${escapeHtml(item.email)}</span>
+            <div class="d-flex gap-1 flex-shrink-0">
+              <button class="btn-card-act" onclick="copyToClipboard(emailContacts[${idx}].email, this)"><i class="bi bi-copy"></i></button>
+              <a href="https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(item.email)}" target="_blank" rel="noopener" class="btn-card-act text-primary"><i class="bi bi-send-fill"></i></a>
+            </div>
+          </div>
+          ${secretRow}
+        </div>
+        <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top" style="border-color:var(--border) !important;">
+          <div class="d-flex gap-1">
+            ${item.photoId ? `<button class="btn-card-act" onclick="viewContactPhoto(${idx})"><i class="bi bi-image"></i> Photo</button>` : ''}
+            <button class="btn-card-act" onclick="showNoteHistory(${idx})"><i class="bi bi-clock-history"></i> ${item.history && item.history.length ? item.history.length : '0'}</button>
+          </div>
+          <div class="d-flex gap-1">
+            <button class="btn-card-act" onclick="editEmailContact(${idx})"><i class="bi bi-pencil-square"></i></button>
+            <button class="btn-card-act danger" onclick="deleteEmailRecord(${idx})"><i class="bi bi-trash"></i></button>
+          </div>
+        </div>
+      `;
+      return card;
+    };
+
+    if (isGrouped) renderGroupedCards(container, sorted, createCard);
+    else {
+      container.innerHTML = '';
+      if (!sorted.length) { container.innerHTML = '<div class="vault-card text-center text-muted py-5">No email contacts found.</div>'; return; }
+      const grid = document.createElement('div');
+      grid.className = 'vault-grid' + (viewMode === 'list' ? ' list-mode' : '');
+      sorted.forEach(item => grid.appendChild(createCard(item)));
+      container.appendChild(grid);
+    }
+  }
+
+  function loadEmailsFeed(q = "") {
+    if (!IS_GAS) { emailContacts = DEMO_STORE.emails.slice(); renderEmailsFeed(); updateSidebarCounts(); return; }
+    google.script.run.withSuccessHandler(emails => {
+      emailContacts = emails || [];
+      revealedSecrets = {};
+      loadedTabs.emails = true;
+      if (currentTab === 'emails') renderEmailsFeed();
+      updateSidebarCounts();
+    }).searchEmailContacts(q, "All", activeKey);
+  }
+
+  // ================= 3. DOCUMENTS VAULT =================
+  function getDocIcon(name) {
+    const n = String(name || '').toLowerCase();
+    if (n.endsWith('.pdf')) return { ico: 'bi-file-earmark-pdf-fill', color: '#ef4444' };
+    if (/\.(png|jpg|jpeg|webp|gif)$/.test(n)) return { ico: 'bi-file-earmark-image-fill', color: '#10b981' };
+    if (/\.(xls|xlsx|csv)$/.test(n)) return { ico: 'bi-file-earmark-spreadsheet-fill', color: '#22c55e' };
+    if (/\.(doc|docx)$/.test(n)) return { ico: 'bi-file-earmark-word-fill', color: '#3b82f6' };
+    return { ico: 'bi-file-earmark-text-fill', color: '#818cf8' };
+  }
+
+  function uploadDocumentsAction() {
+    const input = document.getElementById('docFilesInput');
+    const files = Array.from(input.files || []);
+    if (!files.length) { showToast('Choose at least one document', 'bi-exclamation-triangle', true); return; }
+    const btn = document.getElementById('docUploadBtn');
+    const msg = document.getElementById('docUploadMsg');
+    const cat = document.getElementById('docCategoryInput').value.trim() || 'General';
+
+    if (!IS_GAS) {
+      files.forEach(f => documentRecords.unshift({ rowIndex: Date.now() + Math.random(), fileId: 'd' + Date.now(), fileName: f.name, category: cat, uploadDate: 'Today', rawDate: Date.now(), viewUrl: '#', downloadUrl: '#', folderUrl: '#', matchedContent: false }));
+      bootstrap.Modal.getInstance(document.getElementById('uploadDocModal')).hide();
+      renderDocsFeed(); updateSidebarCounts(); showToast(`Uploaded ${files.length} document(s)!`);
+      return;
+    }
+
+    btn.disabled = true; btn.innerText = 'Encoding files...';
+    Promise.all(files.map(file => new Promise((resolve, reject) => {
+      const r = new FileReader(); r.onload = e => resolve({ fileName: file.name, fileData: e.target.result }); r.onerror = reject; r.readAsDataURL(file);
+    }))).then(encodedFiles => {
+      btn.innerText = 'Uploading & OCR...';
+      google.script.run.withSuccessHandler(res => {
+        btn.disabled = false; btn.innerText = 'Upload & Extract OCR';
+        if (res && res.success) {
+          input.value = '';
+          document.getElementById('docCategoryInput').value = '';
+          document.getElementById('docDropList').innerText = 'PDFs, images, text files supported';
+          bootstrap.Modal.getInstance(document.getElementById('uploadDocModal')).hide();
+          loadDocsFeed();
+          showToast(`Uploaded ${res.count} file(s) to ${res.folderName}`);
+        } else { msg.className = 'small text-danger'; msg.innerText = (res && res.error) || 'Upload failed.'; }
+      }).uploadMultipleFilesByCategory({ key: activeKey, category: cat, files: encodedFiles });
+    });
+  }
+
+  function editDocumentRecord(idx) {
+    const doc = documentRecords[idx]; if (!doc) return;
+    const fileName = prompt('Document name:', doc.fileName || ''); if (fileName === null) return;
+    const category = prompt('Folder / category:', doc.category || 'General'); if (category === null) return;
+    if (!IS_GAS) { doc.fileName = fileName; doc.category = category; renderDocsFeed(); showToast('Document updated'); return; }
+    google.script.run.withSuccessHandler(res => {
+      if (res && res.success) { loadDocsFeed(); showToast('Document updated'); }
+      else showToast((res && res.error) || 'Failed', 'bi-x-circle', true);
+    }).updateDocumentMetadata(doc.rowIndex, fileName, category, activeKey);
+  }
+
+  function deleteDocumentRecord(idx) {
+    const doc = documentRecords[idx]; if (!doc || !confirm(`Delete "${doc.fileName}"?`)) return;
+    if (!IS_GAS) { documentRecords.splice(idx, 1); renderDocsFeed(); updateSidebarCounts(); showToast('Document deleted'); return; }
+    google.script.run.withSuccessHandler(res => {
+      if (res && res.success) { loadDocsFeed(); showToast('Document deleted'); }
+      else showToast((res && res.error) || 'Failed', 'bi-x-circle', true);
+    }).deleteDocument(doc.rowIndex, activeKey);
+  }
+
+  function renderDocsFeed() {
+    const q = (document.getElementById('masterSearchInput').value || '').toLowerCase().trim();
+    const activeCat = activeTabCategory.docs;
+    const filtered = documentRecords.filter(doc => {
+      if (onlyPinned && !isItemPinned('docs', doc)) return false;
+      const cat = (doc.category || 'General').trim();
+      if (activeCat !== 'All' && cat.toLowerCase() !== activeCat.toLowerCase()) return false;
+      if (q) {
+        const combined = `${doc.fileName} ${cat}`.toLowerCase();
+        return combined.includes(q) || hasLetterMatch(combined, q) || doc.matchedContent;
+      }
+      return true;
+    });
+
+    renderCategoryChips('docsCatScroller', documentRecords, activeCat, cat => { activeTabCategory.docs = cat; renderDocsFeed(); });
+    updateFeedToolbar(documentRecords.length, filtered.length);
+    const sorted = sortItems(filtered, 'fileName');
+    const container = document.getElementById('docsResultContainer');
+
+    const createCard = doc => {
+      const idx = documentRecords.indexOf(doc);
+      const pinned = isItemPinned('docs', doc);
+      const ic = getDocIcon(doc.fileName);
+      const card = document.createElement('div');
+      card.className = 'vault-card' + (pinned ? ' pinned' : '');
+      card.innerHTML = `
+        <div>
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="badge-tag">${escapeHtml(doc.category)}</span>
+            <div class="d-flex align-items-center gap-2">
+              <span class="text-muted" style="font-size:0.7rem;">${escapeHtml(doc.uploadDate)}</span>
+              <button class="btn-card-act star ${pinned ? 'active' : ''}" onclick="togglePinItem('docs', documentRecords[${idx}])"><i class="bi bi-star${pinned ? '-fill' : ''}"></i></button>
+            </div>
+          </div>
+          <div class="d-flex align-items-center gap-2 mb-2">
+            <div class="favicon-box"><i class="bi ${ic.ico} fs-5" style="color:${ic.color};"></i></div>
+            <div class="fw-bold small text-truncate flex-grow-1">${escapeHtml(doc.fileName)}</div>
+          </div>
+          ${doc.matchedContent ? '<div class="text-success small mb-2" style="font-size:0.72rem;"><i class="bi bi-search me-1"></i>Matched inside OCR text</div>' : ''}
+        </div>
+        <div class="d-flex justify-content-between align-items-center pt-2 border-top" style="border-color:var(--border) !important;">
+          <div class="d-flex gap-1">
+            <a href="${escapeAttr(doc.viewUrl)}" target="_blank" class="btn-card-act text-primary"><i class="bi bi-eye"></i> View</a>
+            <a href="${escapeAttr(doc.downloadUrl)}" target="_blank" class="btn-card-act text-success"><i class="bi bi-download"></i></a>
+          </div>
+          <div class="d-flex gap-1">
+            <button class="btn-card-act" onclick="editDocumentRecord(${idx})"><i class="bi bi-pencil-square"></i></button>
+            <button class="btn-card-act danger" onclick="deleteDocumentRecord(${idx})"><i class="bi bi-trash"></i></button>
+          </div>
+        </div>
+      `;
+      return card;
+    };
+
+    if (isGrouped) renderGroupedCards(container, sorted, createCard);
+    else {
+      container.innerHTML = '';
+      if (!sorted.length) { container.innerHTML = '<div class="vault-card text-center text-muted py-5">No documents found.</div>'; return; }
+      const grid = document.createElement('div');
+      grid.className = 'vault-grid' + (viewMode === 'list' ? ' list-mode' : '');
+      sorted.forEach(doc => grid.appendChild(createCard(doc)));
+      container.appendChild(grid);
+    }
+  }
+
+  function loadDocsFeed(q = "") {
+    if (!IS_GAS) { documentRecords = DEMO_STORE.docs.slice(); renderDocsFeed(); updateSidebarCounts(); return; }
+    google.script.run.withSuccessHandler(docs => {
+      documentRecords = docs || [];
+      loadedTabs.docs = true;
+      if (currentTab === 'docs') renderDocsFeed();
+      updateSidebarCounts();
+    }).searchDocuments(q, activeKey);
+  }
+
+  // ================= 4. PHOTOS VAULT =================
+  function uploadPhotoAction() {
+    const fileInput = document.getElementById('photoFileInput');
+    const titleInput = document.getElementById('photoTitleInput');
+    const catInput = document.getElementById('photoCategoryInput');
+    const btn = document.getElementById('photoUploadBtn');
+    const msg = document.getElementById('photoUploadMsg');
+    if (!fileInput.files.length) { showToast('Select an image first', 'bi-exclamation-triangle', true); return; }
+    const file = fileInput.files[0];
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      if (!IS_GAS) {
+        photoRecords.unshift({ rowIndex: Date.now(), fileId: 'p' + Date.now(), title: titleInput.value || file.name, fileName: file.name, category: catInput.value || 'Gallery', uploadDate: 'Today', rawDate: Date.now(), viewUrl: e.target.result, thumbUrl: e.target.result, downloadUrl: e.target.result });
+        bootstrap.Modal.getInstance(document.getElementById('uploadPhotoModal')).hide();
+        renderPhotosFeed(); updateSidebarCounts(); showToast('Photo uploaded!');
+        return;
+      }
+      btn.disabled = true; btn.innerText = "Uploading...";
+      msg.style.display = "block"; msg.className = "small mb-2 text-primary"; msg.innerText = "Uploading to Drive...";
+      google.script.run.withSuccessHandler(res => {
+        btn.disabled = false; btn.innerText = "Upload & Save";
+        if (res && res.success) {
+          fileInput.value = ""; titleInput.value = ""; catInput.value = "";
+          document.getElementById('photoUploadPreview').classList.add('d-none');
+          bootstrap.Modal.getInstance(document.getElementById('uploadPhotoModal')).hide();
+          msg.style.display = "none";
+          loadPhotosFeed();
+          showToast('Photo uploaded!');
+        } else { msg.className = "small mb-2 text-danger"; msg.innerText = "Error: " + (res && res.error); }
+      }).uploadPhoto({ key: activeKey, fileName: file.name, fileData: e.target.result, title: titleInput.value, category: catInput.value });
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function renderPhotosFeed() {
+    const q = (document.getElementById('masterSearchInput').value || '').toLowerCase().trim();
+    const activeCat = activeTabCategory.photos;
+    const filtered = photoRecords.filter(item => {
+      if (onlyPinned && !isItemPinned('photos', item)) return false;
+      const cat = (item.category || 'General').trim();
+      if (activeCat !== 'All' && cat.toLowerCase() !== activeCat.toLowerCase()) return false;
+      if (q) {
+        const combined = `${item.title} ${item.fileName} ${cat}`.toLowerCase();
+        return combined.includes(q) || hasLetterMatch(combined, q);
+      }
+      return true;
+    });
+
+    renderCategoryChips('photosCatScroller', photoRecords, activeCat, cat => { activeTabCategory.photos = cat; renderPhotosFeed(); });
+    updateFeedToolbar(photoRecords.length, filtered.length);
+    const sorted = sortItems(filtered, 'title');
+    currentLightboxList = sorted;
+    const container = document.getElementById('photosResultContainer');
+
+    const createCard = p => {
+      const idx = photoRecords.indexOf(p);
+      const pinned = isItemPinned('photos', p);
+      const card = document.createElement('div');
+      card.className = 'photo-card';
+      card.innerHTML = `
+        <div class="photo-thumb-wrap" onclick="openLightboxAt(${sorted.indexOf(p)})">
+          <button class="btn-card-act star photo-overlay-pin ${pinned ? 'active' : ''}" onclick="event.stopPropagation(); togglePinItem('photos', photoRecords[${idx}])"><i class="bi bi-star${pinned ? '-fill' : ''}"></i></button>
+          <img src="${escapeAttr(p.thumbUrl)}" loading="lazy" alt="${escapeAttr(p.title)}">
+        </div>
+        <div class="p-2">
+          <div class="small fw-bold text-truncate">${escapeHtml(p.title)}</div>
+          <div class="d-flex justify-content-between align-items-center mt-1">
+            <span class="badge-tag">${escapeHtml(p.category)}</span>
+            <span class="text-muted" style="font-size:0.68rem;">${escapeHtml(p.uploadDate)}</span>
+          </div>
+          <div class="d-flex justify-content-end gap-1 mt-2 pt-2 border-top" style="border-color:var(--border) !important;">
+            <button class="btn-card-act" onclick="editPhotoRecord(${idx})"><i class="bi bi-pencil-square"></i></button>
+            <button class="btn-card-act danger" onclick="deletePhotoRecord(${idx})"><i class="bi bi-trash"></i></button>
+          </div>
+        </div>
+      `;
+      return card;
+    };
+
+    if (isGrouped) renderGroupedCards(container, sorted, createCard, true);
+    else {
+      container.innerHTML = '';
+      if (!sorted.length) { container.innerHTML = '<div class="vault-card text-center text-muted py-5">No photos found.</div>'; return; }
+      const grid = document.createElement('div');
+      grid.className = 'photos-grid';
+      sorted.forEach(p => grid.appendChild(createCard(p)));
+      container.appendChild(grid);
+    }
+  }
+
+  function openLightboxAt(idx) {
+    if (!currentLightboxList.length || idx < 0) return;
+    currentLightboxIndex = idx;
+    const p = currentLightboxList[idx];
+    viewPhotoPreview(p.thumbUrl, encodeURIComponent(p.title), `${p.category} · ${p.uploadDate}`, p.downloadUrl);
+  }
+  function viewPhotoByObject(p, list) {
+    currentLightboxList = list || [p];
+    openLightboxAt(currentLightboxList.indexOf(p));
+  }
+  function nextLightboxPhoto() {
+    if (!currentLightboxList.length) return;
+    openLightboxAt((currentLightboxIndex + 1) % currentLightboxList.length);
+  }
+  function prevLightboxPhoto() {
+    if (!currentLightboxList.length) return;
+    openLightboxAt((currentLightboxIndex - 1 + currentLightboxList.length) % currentLightboxList.length);
+  }
+  function toggleLightboxZoom(img) {
+    img.style.transform = img.style.transform === 'scale(1.6)' ? 'scale(1)' : 'scale(1.6)';
+    img.style.transition = 'transform 0.25s ease';
+    img.style.cursor = img.style.transform === 'scale(1.6)' ? 'zoom-out' : 'zoom-in';
+  }
+  function viewPhotoPreview(imgSrc, title, meta, downloadUrl) {
+    const img = document.getElementById('previewImg');
+    img.style.transform = 'scale(1)';
+    document.getElementById('previewTitle').innerText = decodeURIComponent(title);
+    img.src = imgSrc;
+    document.getElementById('previewMeta').innerText = meta;
+    document.getElementById('previewDownloadBtn').href = downloadUrl;
+    photoPreviewModal.show();
+  }
+
+  function editPhotoRecord(idx) {
+    const p = photoRecords[idx]; if (!p) return;
+    const title = prompt('Photo title:', p.title || ''); if (title === null) return;
+    const category = prompt('Category:', p.category || 'General'); if (category === null) return;
+    if (!IS_GAS) { p.title = title; p.category = category; renderPhotosFeed(); showToast('Photo updated'); return; }
+    google.script.run.withSuccessHandler(res => {
+      if (res && res.success) { loadPhotosFeed(); showToast('Photo updated'); }
+      else showToast((res && res.error) || 'Failed', 'bi-x-circle', true);
+    }).updatePhotoMetadata(p.rowIndex, title, category, activeKey);
+  }
+
+  function deletePhotoRecord(idx) {
+    const p = photoRecords[idx]; if (!p || !confirm(`Delete "${p.title}"?`)) return;
+    if (!IS_GAS) { photoRecords.splice(idx, 1); renderPhotosFeed(); updateSidebarCounts(); showToast('Photo deleted'); return; }
+    google.script.run.withSuccessHandler(res => {
+      if (res && res.success) { loadPhotosFeed(); showToast('Photo deleted'); }
+      else showToast((res && res.error) || 'Failed', 'bi-x-circle', true);
+    }).deletePhoto(p.rowIndex, activeKey);
+  }
+
+  function loadPhotosFeed(q = "") {
+    if (!IS_GAS) { photoRecords = DEMO_STORE.photos.slice(); renderPhotosFeed(); updateSidebarCounts(); return; }
+    google.script.run.withSuccessHandler(photos => {
+      photoRecords = photos || [];
+      loadedTabs.photos = true;
+      if (currentTab === 'photos') renderPhotosFeed();
+      updateSidebarCounts();
+    }).searchPhotos(q, activeKey);
+  }
+
+  // ================= 5. BANK ACCOUNTS =================
+  function getBankGradient(bankName) {
+    const b = String(bankName || '').toLowerCase();
+    if (b.includes('hdfc')) return 'linear-gradient(135deg, #003875, #1e40af)';
+    if (b.includes('sbi') || b.includes('state bank')) return 'linear-gradient(135deg, #0284c7, #1d4ed8)';
+    if (b.includes('icici')) return 'linear-gradient(135deg, #9a3412, #ea580c)';
+    if (b.includes('axis')) return 'linear-gradient(135deg, #831843, #be185d)';
+    if (b.includes('kotak')) return 'linear-gradient(135deg, #991b1b, #dc2626)';
+    return 'linear-gradient(135deg, #312e81, #4f46e5)';
+  }
+
+  function maskAcc(acc) {
+    const clean = String(acc || '').replace(/^'+/, '');
+    if (clean.length <= 4) return clean;
+    return '•••• ' + clean.slice(-4);
+  }
+
+  function copyBankFull(acc) {
+    const cleanAcc = String(acc.accountNumber || '').replace(/^'+/, '');
+    const txt = `Bank: ${acc.bankName}\nHolder: ${acc.holderName}\nA/C No: ${cleanAcc}\nIFSC: ${acc.ifsc}`;
+    copyToClipboard(txt);
+  }
+
+  function toggleBankReveal(idx) {
+    revealedBanks[idx] = !revealedBanks[idx];
+    renderBanksFeed();
+  }
+
+  function openAddBankModal(show = true) {
+    document.getElementById('bankEditRow').value = '';
+    ['bankName', 'holderName', 'accountNumber', 'ifscCode', 'bankBranch', 'bankNotes'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('bankAutoHint').style.display = 'none';
+    document.querySelector('#saveBankModal .modal-title').innerHTML = '<i class="bi bi-bank me-2 text-primary"></i>Add Bank Account';
+    document.getElementById('saveBankBtn').innerText = 'Save Bank Account';
+    document.getElementById('bankMsg').innerText = '';
+    if (show) new bootstrap.Modal(document.getElementById('saveBankModal')).show();
+  }
+
+  function editBankRecord(idx) {
+    const acc = bankRecords[idx]; if (!acc) return;
+    document.getElementById('bankEditRow').value = acc.rowIndex;
+    document.getElementById('bankName').value = acc.bankName || '';
+    document.getElementById('holderName').value = acc.holderName || '';
+    document.getElementById('accountNumber').value = String(acc.accountNumber || '').replace(/^'+/, '');
+    document.getElementById('ifscCode').value = acc.ifsc || '';
+    document.getElementById('bankBranch').value = acc.branch || '';
+    document.getElementById('bankNotes').value = acc.notes || '';
+    document.querySelector('#saveBankModal .modal-title').innerHTML = '<i class="bi bi-pencil-square me-2 text-primary"></i>Edit Bank Account';
+    document.getElementById('saveBankBtn').innerText = 'Update Bank Account';
+    new bootstrap.Modal(document.getElementById('saveBankModal')).show();
+  }
+
+  function saveBankAction() {
+    const rowIndex = document.getElementById('bankEditRow').value;
+    const btn = document.getElementById('saveBankBtn');
+    const payload = {
+      key: activeKey, rowIndex,
+      bankName: document.getElementById('bankName').value.trim(),
+      holderName: document.getElementById('holderName').value.trim(),
+      accountNumber: document.getElementById('accountNumber').value.trim(),
+      ifsc: document.getElementById('ifscCode').value.trim().toUpperCase(),
+      branch: document.getElementById('bankBranch').value.trim(),
+      notes: document.getElementById('bankNotes').value.trim()
+    };
+
+    if (!IS_GAS) {
+      if (rowIndex) {
+        const it = bankRecords.find(x => String(x.rowIndex) === String(rowIndex));
+        if (it) Object.assign(it, payload);
+      } else bankRecords.unshift({ ...payload, rowIndex: Date.now(), dateAdded: 'Today', rawDate: Date.now() });
+      bootstrap.Modal.getInstance(document.getElementById('saveBankModal')).hide();
+      openAddBankModal(false); renderBanksFeed(); updateSidebarCounts(); showToast('Bank account saved!');
+      return;
+    }
+
+    btn.disabled = true; btn.innerText = rowIndex ? 'Updating...' : 'Saving...';
+    google.script.run.withSuccessHandler(res => {
+      btn.disabled = false; btn.innerText = rowIndex ? 'Update Bank Account' : 'Save Bank Account';
+      if (res && res.success) {
+        bootstrap.Modal.getInstance(document.getElementById('saveBankModal')).hide();
+        openAddBankModal(false);
+        loadBanksFeed();
+        showToast('Bank account saved!');
+      } else showToast((res && res.error) || 'Failed', 'bi-x-circle', true);
+    }).saveBankAccount(payload);
+  }
+
+  function deleteBankRecord(idx) {
+    const acc = bankRecords[idx]; if (!acc || !confirm(`Delete ${acc.bankName} account ending ${String(acc.accountNumber).slice(-4)}?`)) return;
+    if (!IS_GAS) { bankRecords.splice(idx, 1); renderBanksFeed(); updateSidebarCounts(); showToast('Bank account deleted'); return; }
+    google.script.run.withSuccessHandler(res => {
+      if (res && res.success) { loadBanksFeed(); showToast('Bank account deleted'); }
+      else showToast((res && res.error) || 'Failed', 'bi-x-circle', true);
+    }).deleteBankAccount(acc.rowIndex, activeKey);
+  }
+
+  function renderBanksFeed() {
+    const q = (document.getElementById('masterSearchInput').value || '').toLowerCase().trim();
+    const activeCat = activeTabCategory.banks;
+    const filtered = bankRecords.filter(acc => {
+      if (onlyPinned && !isItemPinned('banks', acc)) return false;
+      const cat = (acc.branch || 'Main').trim() || 'Main';
+      if (activeCat !== 'All' && cat.toLowerCase() !== activeCat.toLowerCase()) return false;
+      if (q) {
+        const combined = `${acc.bankName} ${acc.holderName} ${acc.accountNumber} ${acc.ifsc} ${acc.branch} ${acc.notes}`.toLowerCase();
+        return combined.includes(q) || hasLetterMatch(combined, q);
+      }
+      return true;
+    });
+
+    renderCategoryChips('banksCatScroller', bankRecords, activeCat, cat => { activeTabCategory.banks = cat; renderBanksFeed(); });
+    updateFeedToolbar(bankRecords.length, filtered.length);
+    const sorted = sortItems(filtered, 'bankName');
+    const container = document.getElementById('banksResultContainer');
+
+    const createCard = acc => {
+      const idx = bankRecords.indexOf(acc);
+      const pinned = isItemPinned('banks', acc);
+      const isShown = Boolean(revealedBanks[idx]);
+      const rawAcc = String(acc.accountNumber || '').replace(/^'+/, '');
+
+      if (viewMode === 'list') {
+        const card = document.createElement('div');
+        card.className = 'vault-card' + (pinned ? ' pinned' : '');
+        card.innerHTML = `
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <div><span class="fw-bold small">${escapeHtml(acc.bankName)}</span> <span class="badge-tag ms-1">${escapeHtml(acc.branch || 'Main')}</span></div>
+            <button class="btn-card-act star ${pinned ? 'active' : ''}" onclick="togglePinItem('banks', bankRecords[${idx}])"><i class="bi bi-star${pinned ? '-fill' : ''}"></i></button>
+          </div>
+          <div class="info-bar mb-2"><span class="small font-mono">A/C: <b>${escapeHtml(isShown ? rawAcc : maskAcc(rawAcc))}</b></span><div class="d-flex gap-1"><button class="btn-card-act" onclick="toggleBankReveal(${idx})"><i class="bi bi-eye${isShown ? '-slash' : ''}"></i></button><button class="btn-card-act" onclick="copyToClipboard('${escapeAttr(rawAcc)}', this)"><i class="bi bi-copy"></i></button></div></div>
+          <div class="info-bar"><span class="small font-mono">IFSC: <b>${escapeHtml(acc.ifsc)}</b></span><button class="btn-card-act" onclick="copyToClipboard('${escapeAttr(acc.ifsc)}', this)"><i class="bi bi-copy"></i></button></div>
+          <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top" style="border-color:var(--border) !important;">
+            <button class="btn-card-act" onclick="copyBankFull(bankRecords[${idx}])"><i class="bi bi-clipboard-check"></i> Copy All</button>
+            <div class="d-flex gap-1"><button class="btn-card-act" onclick="editBankRecord(${idx})"><i class="bi bi-pencil-square"></i></button><button class="btn-card-act danger" onclick="deleteBankRecord(${idx})"><i class="bi bi-trash"></i></button></div>
+          </div>
+        `;
+        return card;
+      }
+
+      const card = document.createElement('div');
+      card.className = 'bank-visual-card';
+      card.style.background = getBankGradient(acc.bankName);
+      card.innerHTML = `
+        <div class="d-flex justify-content-between align-items-start mb-3">
+          <div>
+            <div class="fw-bold fs-6">${escapeHtml(acc.bankName)}</div>
+            <div style="font-size:0.74rem; opacity:0.85;">${escapeHtml(acc.branch || 'Main Account')}</div>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <div class="bank-chip"></div>
+            <button class="bank-glass-pill" onclick="togglePinItem('banks', bankRecords[${idx}])"><i class="bi bi-star${pinned ? '-fill text-warning' : ''}"></i></button>
+          </div>
+        </div>
+
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <div class="font-mono fs-5 fw-semibold" style="letter-spacing:0.06em;">${escapeHtml(isShown ? rawAcc : maskAcc(rawAcc))}</div>
+          <div class="d-flex gap-1">
+            <button class="bank-glass-pill" onclick="toggleBankReveal(${idx})" title="Show/Hide"><i class="bi bi-eye${isShown ? '-slash' : ''}"></i></button>
+            <button class="bank-glass-pill" onclick="copyToClipboard('${escapeAttr(rawAcc)}', this)"><i class="bi bi-copy"></i></button>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center small mb-3" style="opacity:0.92;">
+          <span class="text-truncate me-2"><i class="bi bi-person me-1"></i>${escapeHtml(acc.holderName || 'Account Holder')}</span>
+          <span class="font-mono bank-glass-pill" onclick="copyToClipboard('${escapeAttr(acc.ifsc)}', this)">IFSC: ${escapeHtml(acc.ifsc)}</span>
+        </div>
+
+        ${acc.notes ? `<div class="small mb-2 text-truncate" style="opacity:0.82; font-size:0.74rem;">${escapeHtml(acc.notes)}</div>` : ''}
+
+        <div class="d-flex justify-content-between align-items-center pt-2" style="border-top:1px solid rgba(255,255,255,0.18);">
+          <button class="bank-glass-pill" onclick="copyBankFull(bankRecords[${idx}])"><i class="bi bi-clipboard-check me-1"></i>Copy Full</button>
+          <div class="d-flex gap-1">
+            <button class="bank-glass-pill" onclick="editBankRecord(${idx})"><i class="bi bi-pencil-square"></i></button>
+            <button class="bank-glass-pill" onclick="deleteBankRecord(${idx})"><i class="bi bi-trash"></i></button>
+          </div>
+        </div>
+      `;
+      return card;
+    };
+
+    if (isGrouped) renderGroupedCards(container, sorted, createCard);
+    else {
+      container.innerHTML = '';
+      if (!sorted.length) { container.innerHTML = '<div class="vault-card text-center text-muted py-5">No bank accounts found.</div>'; return; }
+      const grid = document.createElement('div');
+      grid.className = 'vault-grid' + (viewMode === 'list' ? ' list-mode' : '');
+      sorted.forEach(acc => grid.appendChild(createCard(acc)));
+      container.appendChild(grid);
+    }
+  }
+
+  function loadBanksFeed(q = "") {
+    if (!IS_GAS) { bankRecords = DEMO_STORE.banks.slice(); renderBanksFeed(); updateSidebarCounts(); return; }
+    google.script.run.withSuccessHandler(accounts => {
+      bankRecords = accounts || [];
+      loadedTabs.banks = true;
+      if (currentTab === 'banks') renderBanksFeed();
+      updateSidebarCounts();
+    }).searchBankAccounts(q, activeKey);
+  }
+
+  // ================= SMART AUTO-CATEGORIZATION & HELPERS =================
+  function setupDropZone(zoneId, inputId, onFilesCb) {
+    const zone = document.getElementById(zoneId);
+    const input = document.getElementById(inputId);
+    if (!zone || !input) return;
+    ['dragenter', 'dragover'].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.add('dragover'); }));
+    ['dragleave', 'drop'].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.remove('dragover'); }));
+    zone.addEventListener('drop', e => {
+      const files = e.dataTransfer.files;
+      if (files && files.length) { input.files = files; onFilesCb(files); }
+    });
+  }
+
+  function detectLinkCategory(url, title) {
+    const text = `${url || ''} ${title || ''}`.toLowerCase();
+    if (/github|gitlab|bitbucket|stackoverflow|codepen|npmjs|docker|aws|cloudflare|vercel|render|postman|dev\.to|api\.|jira/i.test(text)) return 'Dev & Portfolios';
+    if (/linkedin|naukri|indeed|glassdoor|internshala|wellfound|monster|career|jobs/i.test(text)) return 'Job Portals';
+    if (/zerodha|groww|angelone|upstox|binance|hdfc|icici|sbi|axis|paypal|stripe|moneycontrol|kite|bank/i.test(text)) return 'Finance';
+    if (/coursera|udemy|edx|leetcode|geeksforgeeks|youtube|medium|substack|docs\.|tutorial/i.test(text)) return 'Learning';
+    if (/amazon|flipkart|myntra|swiggy|zomato|blinkit/i.test(text)) return 'Shopping & Food';
+    return 'General';
+  }
+
+  function onLinkUrlInput(val) {
+    const url = String(val || '').trim();
+    const hint = document.getElementById('linkAutoCatHint');
+    const titleInput = document.getElementById('linkTitle');
+    if (!url) { hint.style.display = 'none'; return; }
+    const cat = detectLinkCategory(url, titleInput.value);
+    document.getElementById('linkCategory').value = cat;
+    hint.style.display = 'flex';
+    hint.innerHTML = `<i class="bi bi-magic"></i> Auto-categorized: <b>${cat}</b>`;
+    if (!titleInput.value.trim()) {
+      try {
+        const u = new URL(url.startsWith('http') ? url : 'https://' + url);
+        titleInput.value = u.hostname.replace(/^www\./, '');
+      } catch (e) {}
+    }
+  }
+  function setLinkCategory(cat) {
+    document.getElementById('linkCategory').value = cat;
+    const hint = document.getElementById('linkAutoCatHint');
+    hint.style.display = 'flex'; hint.innerHTML = `<i class="bi bi-check-circle"></i> Category: <b>${cat}</b>`;
+  }
+
+  function onEmailPrefixInput(val) {
+    const v = String(val || '').trim();
+    const hint = document.getElementById('emailAutoCatHint');
+    const compInput = document.getElementById('emailCompany');
+    if (!v) { hint.style.display = 'none'; return; }
+    if (v.includes('@')) {
+      const parts = v.split('@');
+      document.getElementById('emailPrefix').value = parts[0];
+      const domain = '@' + parts.slice(1).join('@');
+      const domSelect = document.getElementById('emailDomainSelect');
+      if (Array.from(domSelect.options).some(o => o.value.toLowerCase() === domain.toLowerCase())) {
+        domSelect.value = domain; document.getElementById('customDomainInput').classList.add('d-none');
+      } else {
+        domSelect.value = 'CUSTOM'; document.getElementById('customDomainInput').value = domain; document.getElementById('customDomainInput').classList.remove('d-none');
+      }
+    }
+    const text = `${v} ${compInput.value}`.toLowerCase();
+    let cat = 'Work & Clients';
+    if (/hr|recruiter|talent|hiring|job/i.test(text)) cat = 'HR & Recruiters';
+    else if (/support|help|billing|info@|contact@/i.test(text)) cat = 'Technical Support';
+    else if (/@(gmail|yahoo|outlook|hotmail|icloud)\.com/i.test(v)) cat = 'Personal';
+    document.getElementById('emailCategory').value = cat;
+    hint.style.display = 'flex'; hint.innerHTML = `<i class="bi bi-magic"></i> Auto-detected: <b>${cat}</b>`;
+  }
+  function setEmailCategory(cat) {
+    document.getElementById('emailCategory').value = cat;
+    const hint = document.getElementById('emailAutoCatHint');
+    hint.style.display = 'flex'; hint.innerHTML = `<i class="bi bi-check-circle"></i> Category: <b>${cat}</b>`;
+  }
+
+  function onDocFilesSelected(input) {
+    const files = Array.from(input.files || []);
+    const hint = document.getElementById('docAutoCatHint');
+    const catInput = document.getElementById('docCategoryInput');
+    if (!files.length) return;
+    document.getElementById('docDropList').innerText = files.map(f => `${f.name} (${Math.round(f.size / 1024)} KB)`).join(', ');
+    const n = files[0].name.toLowerCase();
+    let cat = 'General';
+    if (/resume|cv/i.test(n)) cat = 'Careers & Resume';
+    else if (/invoice|bill|tax|gst|payslip|bank/i.test(n)) cat = 'Finance & Bills';
+    else if (/passport|aadhaar|pan|license|kyc/i.test(n)) cat = 'Identity & KYC';
+    else if (/degree|cert|diploma|marksheet/i.test(n)) cat = 'Certificates & Education';
+    if (!catInput.value.trim()) catInput.value = cat;
+    hint.style.display = 'flex'; hint.innerHTML = `<i class="bi bi-magic"></i> Auto-detected: <b>${catInput.value}</b>`;
+  }
+  function setDocCategory(cat) { document.getElementById('docCategoryInput').value = cat; }
+
+  function onPhotoFileSelected(input) {
+    const files = Array.from(input.files || []);
+    if (!files.length) return;
+    const file = files[0];
+    const prev = document.getElementById('photoUploadPreview');
+    const r = new FileReader();
+    r.onload = e => { prev.src = e.target.result; prev.classList.remove('d-none'); };
+    r.readAsDataURL(file);
+    const titleInp = document.getElementById('photoTitleInput');
+    if (!titleInp.value.trim()) titleInp.value = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
+  }
+  function setPhotoCategory(cat) { document.getElementById('photoCategoryInput').value = cat; }
+
+  function onBankIfscInput(val) {
+    const ifsc = String(val || '').toUpperCase().trim();
+    document.getElementById('ifscCode').value = ifsc;
+    const map = { HDFC: 'HDFC Bank', SBIN: 'State Bank of India', ICIC: 'ICICI Bank', UTIB: 'Axis Bank', KKBK: 'Kotak Mahindra Bank', PUNB: 'Punjab National Bank', BARB: 'Bank of Baroda', CNRB: 'Canara Bank', YESB: 'Yes Bank', IDFB: 'IDFC FIRST Bank' };
+    const bank = map[ifsc.slice(0, 4)] || '';
+    const hint = document.getElementById('bankAutoHint');
+    if (bank) {
+      if (!document.getElementById('bankName').value.trim()) document.getElementById('bankName').value = bank;
+      hint.style.display = 'flex'; hint.innerHTML = `<i class="bi bi-magic"></i> Detected: <b>${bank}</b>`;
+    } else hint.style.display = 'none';
+  }
+
+  function pasteFromClipboard(targetId, callback) {
+    if (navigator.clipboard && navigator.clipboard.readText) {
+      navigator.clipboard.readText().then(t => { if (t) { document.getElementById(targetId).value = t.trim(); if (callback) callback(t.trim()); } });
+    }
+  }
+
+  function copyToClipboard(text, elem) {
+    navigator.clipboard.writeText(String(text || '')).then(() => {
+      showToast('Copied to clipboard!', 'bi-clipboard-check-fill');
+      if (elem) {
+        const orig = elem.innerHTML;
+        elem.innerHTML = '<i class="bi bi-check2"></i>';
+        setTimeout(() => elem.innerHTML = orig, 1100);
+      }
+    });
+  }
+
+  function exportCurrentTab() {
+    const map = { links: curatedLinks, emails: emailContacts, docs: documentRecords, photos: photoRecords, banks: bankRecords };
+    const data = currentTab === 'overview' ? map : (map[currentTab] || []);
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `nexus-vault-${currentTab}-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    showToast(`Exported ${currentTab} JSON backup`, 'bi-download');
+  }
+
+  function hasLetterMatch(text, query) {
+    if (!query || !text) return false;
+    if (text.indexOf(query) !== -1) return true;
+    let idx = 0;
+    for (let i = 0; i < text.length && idx < query.length; i++) {
+      if (text[i] === query[idx]) idx++;
+    }
+    return idx === query.length;
+  }
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  }
+  function escapeAttr(value) { return escapeHtml(value); }
+
+  // ================= BACKGROUND SCROLL PARALLAX & PROGRESS FX =================
+  function initBackgroundScrollFX() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const orb1 = document.getElementById('bgOrb1');
+    const orb2 = document.getElementById('bgOrb2');
+    const orb3 = document.getElementById('bgOrb3');
+    const grid = document.getElementById('bgGridLayer');
+    const glow = document.getElementById('bgCursorGlow');
+    const prog = document.getElementById('scrollProgressBar');
+    const topbar = document.querySelector('.nexus-topbar');
+
+    let targetScroll = window.scrollY || 0;
+    let smoothScroll = targetScroll;
+    let mouseX = window.innerWidth * 0.5;
+    let mouseY = window.innerHeight * 0.35;
+    let smoothX = mouseX;
+    let smoothY = mouseY;
+
+    function updateScrollProgress() {
+      const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const pct = Math.min(100, Math.max(0, (window.scrollY / docH) * 100));
+      if (prog) prog.style.width = pct.toFixed(2) + '%';
+      if (topbar) topbar.classList.toggle('scrolled', window.scrollY > 12);
+    }
+
+    window.addEventListener('scroll', () => {
+      targetScroll = window.scrollY || 0;
+      updateScrollProgress();
+    }, { passive: true });
+
+    window.addEventListener('pointermove', e => {
+      mouseX = e.clientX;
+      mouseY = e.clientY;
+    }, { passive: true });
+
+    function tick() {
+      smoothScroll += (targetScroll - smoothScroll) * 0.08;
+      smoothX += (mouseX - smoothX) * 0.08;
+      smoothY += (mouseY - smoothY) * 0.08;
+
+      const s = smoothScroll;
+      const mx = (smoothX / Math.max(1, window.innerWidth) - 0.5) * 32;
+      const my = (smoothY / Math.max(1, window.innerHeight) - 0.5) * 32;
+
+      if (grid) {
+        const gridY = -(s * 0.14) % 56;
+        grid.style.transform = `translate3d(${(mx * 0.25).toFixed(1)}px, ${gridY.toFixed(1)}px, 0)`;
+      }
+      if (orb1) {
+        orb1.style.transform = `translate3d(${(s * 0.06 + mx * 0.6).toFixed(1)}px, ${(-s * 0.18 + my * 0.6).toFixed(1)}px, 0) scale(${(1 + Math.min(0.18, s * 0.0002)).toFixed(3)})`;
+      }
+      if (orb2) {
+        orb2.style.transform = `translate3d(${(-s * 0.08 - mx * 0.5).toFixed(1)}px, ${(-s * 0.11 + my * 0.4).toFixed(1)}px, 0) rotate(${(s * 0.03).toFixed(1)}deg)`;
+      }
+      if (orb3) {
+        orb3.style.transform = `translate3d(${(s * 0.05 + mx * 0.4).toFixed(1)}px, ${(-s * 0.22 - my * 0.5).toFixed(1)}px, 0)`;
+      }
+      if (glow) {
+        glow.style.transform = `translate3d(${(smoothX - 210).toFixed(1)}px, ${(smoothY - 210).toFixed(1)}px, 0)`;
+      }
+
+      requestAnimationFrame(tick);
+    }
+
+    updateScrollProgress();
+    requestAnimationFrame(tick);
+  }
+</script>
+</body>
+</html>
