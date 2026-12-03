@@ -1266,6 +1266,9 @@
           <button type="button" class="btn-feed-tool" id="btnViewMode" onclick="toggleViewMode()" title="Switch Card / List View">
             <i class="bi bi-grid-fill" id="viewModeIcon"></i><span id="viewModeLabel">Grid</span>
           </button>
+          <button type="button" class="btn-feed-tool" id="btnToggleLinkPreviews" onclick="toggleAllLinkPreviews()" title="Show or hide link previews">
+            <i class="bi bi-eye" id="linkPreviewsIcon"></i><span id="linkPreviewsLabel">Show Previews</span>
+          </button>
         </div>
 
         <div class="dropdown">
@@ -1794,6 +1797,8 @@
   let searchDebounceTimer = null;
   let revealedSecrets = {};
   let revealedBanks = {};
+  let revealedLinks = {};
+  let showAllLinkPreviews = false;
   let currentLightboxIndex = -1;
   let currentLightboxList = [];
 
@@ -1976,6 +1981,8 @@
 
   function lockVault() {
     activeKey = "";
+    revealedLinks = {};
+    showAllLinkPreviews = false;
     IS_GAS = HAS_NATIVE_GAS || Boolean(GAS_API_URL);
     if (IS_GAS) document.getElementById('demoBadge').classList.add('d-none');
     document.getElementById('mainVaultApp').style.display = "none";
@@ -2068,6 +2075,8 @@
     document.getElementById('heroAddText').innerText = meta.fab;
     document.getElementById('feedToolbar').style.display = (tab === 'overview') ? 'none' : 'flex';
     document.getElementById('btnOnlyPinned').style.display = (tab === 'overview') ? 'none' : 'inline-flex';
+    const linkPrevBtn = document.getElementById('btnToggleLinkPreviews');
+    if (linkPrevBtn) linkPrevBtn.style.display = (tab === 'links') ? 'inline-flex' : 'none';
 
     if (tab === 'overview') renderOverview();
     else renderCurrentTab();
@@ -2111,7 +2120,7 @@
     `).join('');
 
     const allItems = [
-      ...curatedLinks.map(x => ({ tab: 'links', title: x.title, sub: x.url, date: x.dateAdded, rawDate: x.rawDate || 0, icon: 'bi-link-45deg', item: x })),
+      ...curatedLinks.map((x, i) => ({ tab: 'links', title: x.title, sub: (showAllLinkPreviews || revealedLinks[i]) ? x.url : '•••••••• (Preview hidden)', date: x.dateAdded, rawDate: x.rawDate || 0, icon: 'bi-link-45deg', item: x })),
       ...emailContacts.map(x => ({ tab: 'emails', title: x.name, sub: x.email, date: x.dateAdded, rawDate: x.rawDate || 0, icon: 'bi-envelope-at', item: x })),
       ...documentRecords.map(x => ({ tab: 'docs', title: x.fileName, sub: x.category, date: x.uploadDate, rawDate: x.rawDate || 0, icon: 'bi-file-earmark-text', item: x })),
       ...photoRecords.map(x => ({ tab: 'photos', title: x.title, sub: x.category, date: x.uploadDate, rawDate: x.rawDate || 0, icon: 'bi-image', item: x })),
@@ -2491,6 +2500,23 @@
     }).deleteUsefulLink(rowIndex, activeKey);
   }
 
+  function toggleLinkPreview(idx) {
+    revealedLinks[idx] = !revealedLinks[idx];
+    renderLinksFeed();
+  }
+
+  function toggleAllLinkPreviews() {
+    showAllLinkPreviews = !showAllLinkPreviews;
+    const btn = document.getElementById('btnToggleLinkPreviews');
+    const icon = document.getElementById('linkPreviewsIcon');
+    const label = document.getElementById('linkPreviewsLabel');
+    if (btn) btn.classList.toggle('active', showAllLinkPreviews);
+    if (icon) icon.className = showAllLinkPreviews ? 'bi bi-eye-slash' : 'bi bi-eye';
+    if (label) label.innerText = showAllLinkPreviews ? 'Hide Previews' : 'Show Previews';
+    if (!showAllLinkPreviews) revealedLinks = {};
+    renderLinksFeed();
+  }
+
   function renderLinksFeed() {
     const q = (document.getElementById('masterSearchInput').value || '').toLowerCase().trim();
     const activeCat = activeTabCategory.links;
@@ -2514,6 +2540,7 @@
       const idx = curatedLinks.indexOf(item);
       const pinned = isItemPinned('links', item);
       const host = getDomainHost(item.url);
+      const isShown = showAllLinkPreviews || Boolean(revealedLinks[idx]);
       const card = document.createElement('div');
       card.className = 'vault-card' + (pinned ? ' pinned' : '');
       card.innerHTML = `
@@ -2527,14 +2554,21 @@
           </div>
           <div class="d-flex align-items-center gap-2 mb-2">
             <div class="favicon-box">
-              <img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64" onerror="this.style.display='none'; this.parentElement.innerHTML='<i class=\\'bi bi-globe text-primary\\'></i>'" alt="">
+              ${isShown
+                ? `<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64" onerror="this.style.display='none'; this.parentElement.innerHTML='<i class=\\'bi bi-globe text-primary\\'></i>'" alt="">`
+                : `<i class="bi bi-link-45deg text-primary fs-5"></i>`}
             </div>
             <div class="min-w-0 flex-grow-1">
               <div class="fw-bold small text-truncate">${escapeHtml(item.title)}</div>
-              <div class="text-muted font-mono text-truncate" style="font-size:0.71rem;">${escapeHtml(host)}</div>
+              ${isShown ? `<div class="text-muted font-mono text-truncate" style="font-size:0.71rem;">${escapeHtml(item.url)}</div>` : ''}
             </div>
+            <button class="btn-card-act flex-shrink-0" onclick="toggleLinkPreview(${idx})" title="${isShown ? 'Hide preview' : 'Show preview'}">
+              <i class="bi bi-eye${isShown ? '-slash' : ''}"></i> ${isShown ? 'Hide' : 'Show'}
+            </button>
           </div>
-          ${item.description ? `<div class="text-muted small mb-2" style="font-size:0.77rem; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">${escapeHtml(item.description)}</div>` : ''}
+          ${isShown
+            ? (item.description ? `<div class="text-muted small mb-2" style="font-size:0.77rem; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">${escapeHtml(item.description)}</div>` : '')
+            : `<div class="info-bar mb-2" style="padding:5px 10px;"><span class="text-muted font-mono" style="font-size:0.73rem;"><i class="bi bi-lock-fill me-1"></i>Preview hidden · ••••••••</span></div>`}
         </div>
         <div class="d-flex justify-content-between align-items-center pt-2 border-top" style="border-color:var(--border) !important;">
           <div class="d-flex gap-1">
