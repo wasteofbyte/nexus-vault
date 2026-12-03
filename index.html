@@ -36,10 +36,10 @@
       --bg-base: #070b14;
       --bg-mesh-1: rgba(99, 102, 241, 0.16);
       --bg-mesh-2: rgba(16, 185, 129, 0.09);
-      --surface: rgba(17, 24, 39, 0.78);
+      --surface: rgba(15, 23, 42, 0.70);
       --surface-solid: #111827;
-      --surface-elevated: #1a2333;
-      --surface-glass: rgba(13, 19, 33, 0.85);
+      --surface-elevated: rgba(26, 35, 51, 0.85);
+      --surface-glass: rgba(10, 15, 28, 0.78);
       --text-main: #f8fafc;
       --text-secondary: #cbd5e1;
       --text-muted: #94a3b8;
@@ -56,13 +56,13 @@
 
     /* LIGHT THEME (Clean Studio Glass) */
     [data-theme="light"] {
-      --bg-base: #f1f5f9;
-      --bg-mesh-1: rgba(79, 70, 229, 0.11);
-      --bg-mesh-2: rgba(14, 165, 233, 0.09);
-      --surface: rgba(255, 255, 255, 0.88);
+      --bg-base: #eef2ff;
+      --bg-mesh-1: rgba(79, 70, 229, 0.20);
+      --bg-mesh-2: rgba(14, 165, 233, 0.18);
+      --surface: rgba(255, 255, 255, 0.76);
       --surface-solid: #ffffff;
-      --surface-elevated: #f8fafc;
-      --surface-glass: rgba(255, 255, 255, 0.88);
+      --surface-elevated: rgba(248, 250, 252, 0.88);
+      --surface-glass: rgba(255, 255, 255, 0.80);
       --text-main: #0f172a;
       --text-secondary: #334155;
       --text-muted: #64748b;
@@ -90,15 +90,15 @@
       overflow-x: hidden;
     }
 
-    /* ================= BACKGROUND SCROLL PARALLAX STAGE ================= */
+    /* ================= INTERACTIVE AURORA & CONSTELLATION BACKGROUND ================= */
     .scroll-progress-bar {
       position: fixed;
       top: 0;
       left: 0;
       height: 3px;
       width: 0%;
-      background: linear-gradient(90deg, var(--accent), var(--accent-2), #10b981);
-      box-shadow: 0 0 12px rgba(99, 102, 241, 0.75);
+      background: linear-gradient(90deg, #6366f1, #a855f7, #06b6d4, #10b981);
+      box-shadow: 0 0 14px rgba(99, 102, 241, 0.85);
       z-index: 2100;
       pointer-events: none;
       transition: width 0.08s linear;
@@ -110,65 +110,118 @@
       z-index: 0;
       pointer-events: none;
       overflow: hidden;
+      background:
+        radial-gradient(ellipse 90% 60% at 10% 0%, rgba(99, 102, 241, 0.24) 0%, transparent 55%),
+        radial-gradient(ellipse 80% 55% at 92% 18%, rgba(6, 182, 212, 0.18) 0%, transparent 52%),
+        radial-gradient(ellipse 75% 60% at 50% 100%, rgba(168, 85, 247, 0.20) 0%, transparent 55%),
+        var(--bg-base);
+    }
+    [data-theme="light"] .nexus-bg-stage {
+      background:
+        radial-gradient(ellipse 85% 60% at 8% 4%, rgba(99, 102, 241, 0.24) 0%, transparent 58%),
+        radial-gradient(ellipse 80% 55% at 94% 16%, rgba(14, 165, 233, 0.22) 0%, transparent 55%),
+        radial-gradient(ellipse 75% 60% at 50% 98%, rgba(16, 185, 129, 0.18) 0%, transparent 55%),
+        linear-gradient(135deg, #eef2ff 0%, #f8fafc 48%, #ecfeff 100%);
     }
 
-    .bg-grid-layer {
+    #bgConstellationCanvas {
       position: absolute;
-      inset: -120px;
-      background-image: radial-gradient(rgba(148, 163, 184, 0.22) 1px, transparent 1px);
-      background-size: 28px 28px;
-      mask-image: radial-gradient(ellipse 80% 70% at 50% 35%, #000 35%, transparent 100%);
-      -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 35%, #000 35%, transparent 100%);
-      opacity: 0.45;
-      will-change: transform;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
     }
-    [data-theme="light"] .bg-grid-layer {
-      background-image: radial-gradient(rgba(79, 70, 229, 0.18) 1px, transparent 1px);
+
+    .bg-aurora-ribbon {
+      position: absolute;
+      border-radius: 999px;
+      filter: blur(68px);
+      will-change: transform;
+      mix-blend-mode: screen;
       opacity: 0.55;
     }
+    [data-theme="light"] .bg-aurora-ribbon {
+      mix-blend-mode: multiply;
+      opacity: 0.42;
+      filter: blur(75px);
+    }
+    .bg-ribbon-1 {
+      width: clamp(360px, 65vw, 900px);
+      height: clamp(140px, 22vw, 280px);
+      top: -6%;
+      left: -12%;
+      background: linear-gradient(110deg, rgba(99, 102, 241, 0.72), rgba(168, 85, 247, 0.55), rgba(6, 182, 212, 0.45));
+      transform: rotate(-14deg);
+    }
+    .bg-ribbon-2 {
+      width: clamp(340px, 60vw, 820px);
+      height: clamp(130px, 20vw, 250px);
+      bottom: -4%;
+      right: -14%;
+      background: linear-gradient(110deg, rgba(16, 185, 129, 0.52), rgba(14, 165, 233, 0.58), rgba(99, 102, 241, 0.5));
+      transform: rotate(-18deg);
+    }
 
-    .bg-orb {
+    .bg-perspective-grid {
       position: absolute;
-      border-radius: 50%;
-      filter: blur(80px);
-      opacity: 0.48;
+      left: -25%;
+      right: -25%;
+      bottom: -18%;
+      height: 58vh;
+      background-image:
+        linear-gradient(to right, rgba(99, 102, 241, 0.16) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(99, 102, 241, 0.16) 1px, transparent 1px);
+      background-size: 56px 56px;
+      transform: perspective(650px) rotateX(64deg);
+      transform-origin: center bottom;
+      mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.3) 45%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.3) 45%, transparent 100%);
+      will-change: background-position, transform;
+    }
+    [data-theme="light"] .bg-perspective-grid {
+      background-image:
+        linear-gradient(to right, rgba(79, 70, 229, 0.14) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(14, 165, 233, 0.14) 1px, transparent 1px);
+    }
+
+    .bg-geo-shape {
+      position: absolute;
+      border: 1.5px solid rgba(129, 140, 248, 0.24);
+      box-shadow: inset 0 0 28px rgba(99, 102, 241, 0.08);
       will-change: transform;
     }
-    [data-theme="light"] .bg-orb {
-      opacity: 0.34;
-      filter: blur(90px);
+    [data-theme="light"] .bg-geo-shape {
+      border-color: rgba(79, 70, 229, 0.22);
+      box-shadow: inset 0 0 24px rgba(79, 70, 229, 0.06);
     }
-    .bg-orb-1 {
-      width: clamp(280px, 42vw, 560px);
-      height: clamp(280px, 42vw, 560px);
-      top: -12%;
-      left: -8%;
-      background: radial-gradient(circle, rgba(99, 102, 241, 0.65), rgba(79, 70, 229, 0.08) 70%);
+    .bg-geo-ring-1 {
+      width: clamp(190px, 28vw, 380px);
+      height: clamp(190px, 28vw, 380px);
+      border-radius: 50%;
+      top: 10%;
+      right: 6%;
+      border-style: dashed;
     }
-    .bg-orb-2 {
-      width: clamp(260px, 38vw, 500px);
-      height: clamp(260px, 38vw, 500px);
-      top: 26%;
-      right: -10%;
-      background: radial-gradient(circle, rgba(16, 185, 129, 0.48), rgba(14, 165, 233, 0.08) 70%);
-    }
-    .bg-orb-3 {
-      width: clamp(240px, 34vw, 460px);
-      height: clamp(240px, 34vw, 460px);
-      bottom: -14%;
-      left: 24%;
-      background: radial-gradient(circle, rgba(139, 92, 246, 0.52), rgba(236, 72, 153, 0.06) 70%);
+    .bg-geo-ring-2 {
+      width: clamp(130px, 18vw, 240px);
+      height: clamp(130px, 18vw, 240px);
+      border-radius: 36px;
+      bottom: 16%;
+      left: 5%;
     }
 
     .bg-cursor-glow {
       position: absolute;
-      width: 420px;
-      height: 420px;
+      width: 460px;
+      height: 460px;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(99, 102, 241, 0.14), transparent 65%);
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.22), rgba(6, 182, 212, 0.08) 45%, transparent 70%);
       transform: translate3d(-50%, -50%, 0);
       will-change: transform;
-      opacity: 0.7;
+      opacity: 0.85;
+    }
+    [data-theme="light"] .bg-cursor-glow {
+      background: radial-gradient(circle, rgba(79, 70, 229, 0.16), rgba(14, 165, 233, 0.07) 45%, transparent 70%);
     }
 
     .lock-wrapper, .app-shell {
@@ -182,10 +235,10 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .bg-orb, .bg-grid-layer, .bg-cursor-glow {
+      .bg-aurora-ribbon, .bg-perspective-grid, .bg-geo-shape, .bg-cursor-glow {
         transform: none !important;
       }
-      .scroll-progress-bar { display: none; }
+      #bgConstellationCanvas, .scroll-progress-bar { display: none; }
     }
 
     .font-mono { font-family: var(--font-mono) !important; }
@@ -1072,13 +1125,15 @@
 </head>
 <body>
 
-<!-- SCROLL PROGRESS & PARALLAX BACKGROUND STAGE -->
+<!-- SCROLL PROGRESS & INTERACTIVE CONSTELLATION STAGE -->
 <div id="scrollProgressBar" class="scroll-progress-bar"></div>
 <div class="nexus-bg-stage" aria-hidden="true">
-  <div id="bgGridLayer" class="bg-grid-layer"></div>
-  <div id="bgOrb1" class="bg-orb bg-orb-1"></div>
-  <div id="bgOrb2" class="bg-orb bg-orb-2"></div>
-  <div id="bgOrb3" class="bg-orb bg-orb-3"></div>
+  <div id="bgRibbon1" class="bg-aurora-ribbon bg-ribbon-1"></div>
+  <div id="bgRibbon2" class="bg-aurora-ribbon bg-ribbon-2"></div>
+  <div id="bgPerspectiveGrid" class="bg-perspective-grid"></div>
+  <div id="bgGeoRing1" class="bg-geo-shape bg-geo-ring-1"></div>
+  <div id="bgGeoRing2" class="bg-geo-shape bg-geo-ring-2"></div>
+  <canvas id="bgConstellationCanvas"></canvas>
   <div id="bgCursorGlow" class="bg-cursor-glow"></div>
 </div>
 
@@ -3502,24 +3557,56 @@
   }
   function escapeAttr(value) { return escapeHtml(value); }
 
-  // ================= BACKGROUND SCROLL PARALLAX & PROGRESS FX =================
+  // ================= INTERACTIVE AURORA & CONSTELLATION BACKGROUND FX =================
   function initBackgroundScrollFX() {
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    const orb1 = document.getElementById('bgOrb1');
-    const orb2 = document.getElementById('bgOrb2');
-    const orb3 = document.getElementById('bgOrb3');
-    const grid = document.getElementById('bgGridLayer');
+    const ribbon1 = document.getElementById('bgRibbon1');
+    const ribbon2 = document.getElementById('bgRibbon2');
+    const pGrid = document.getElementById('bgPerspectiveGrid');
+    const geo1 = document.getElementById('bgGeoRing1');
+    const geo2 = document.getElementById('bgGeoRing2');
     const glow = document.getElementById('bgCursorGlow');
     const prog = document.getElementById('scrollProgressBar');
     const topbar = document.querySelector('.nexus-topbar');
+    const canvas = document.getElementById('bgConstellationCanvas');
+    const ctx = canvas ? canvas.getContext('2d') : null;
 
     let targetScroll = window.scrollY || 0;
     let smoothScroll = targetScroll;
+    let prevScroll = targetScroll;
+    let scrollVelocity = 0;
     let mouseX = window.innerWidth * 0.5;
     let mouseY = window.innerHeight * 0.35;
     let smoothX = mouseX;
     let smoothY = mouseY;
+    let pointerActive = false;
+
+    // Responsive Particle Field
+    let cw = window.innerWidth;
+    let ch = window.innerHeight;
+    let particles = [];
+
+    function initParticles() {
+      if (!canvas) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cw = window.innerWidth;
+      ch = window.innerHeight;
+      canvas.width = Math.floor(cw * dpr);
+      canvas.height = Math.floor(ch * dpr);
+      if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const count = cw < 640 ? 28 : cw < 1024 ? 42 : 60;
+      particles = Array.from({ length: count }, () => ({
+        x: Math.random() * cw,
+        y: Math.random() * ch,
+        vx: (Math.random() - 0.5) * 0.36,
+        vy: (Math.random() - 0.5) * 0.36,
+        r: 1.4 + Math.random() * 2.2,
+        depth: 0.35 + Math.random() * 0.95,
+        hue: Math.random() < 0.5 ? 0 : (Math.random() < 0.5 ? 1 : 2)
+      }));
+    }
 
     function updateScrollProgress() {
       const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
@@ -3528,6 +3615,7 @@
       if (topbar) topbar.classList.toggle('scrolled', window.scrollY > 12);
     }
 
+    window.addEventListener('resize', initParticles, { passive: true });
     window.addEventListener('scroll', () => {
       targetScroll = window.scrollY || 0;
       updateScrollProgress();
@@ -3536,37 +3624,119 @@
     window.addEventListener('pointermove', e => {
       mouseX = e.clientX;
       mouseY = e.clientY;
+      pointerActive = true;
     }, { passive: true });
 
-    function tick() {
-      smoothScroll += (targetScroll - smoothScroll) * 0.08;
+    function drawConstellation(deltaScroll) {
+      if (!ctx || !canvas) return;
+      ctx.clearRect(0, 0, cw, ch);
+      const isDark = (document.documentElement.getAttribute('data-theme') || 'dark') === 'dark';
+      const palette = isDark
+        ? ['rgba(129, 140, 248, 0.85)', 'rgba(56, 189, 248, 0.82)', 'rgba(52, 211, 153, 0.78)']
+        : ['rgba(79, 70, 229, 0.58)', 'rgba(14, 165, 233, 0.56)', 'rgba(16, 185, 129, 0.52)'];
+      const linkDist = cw < 640 ? 105 : 145;
+
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy - deltaScroll * p.depth * 0.45;
+
+        if (pointerActive) {
+          const dx = smoothX - p.x;
+          const dy = smoothY - p.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 12 && dist < 170) {
+            p.x += (dx / dist) * 0.28 * p.depth;
+            p.y += (dy / dist) * 0.28 * p.depth;
+          }
+        }
+
+        if (p.x < -20) p.x = cw + 20;
+        if (p.x > cw + 20) p.x = -20;
+        if (p.y < -20) p.y = ch + 20;
+        if (p.y > ch + 20) p.y = -20;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = palette[p.hue];
+        ctx.fill();
+      }
+
+      for (let i = 0; i < particles.length; i++) {
+        for (let j = i + 1; j < particles.length; j++) {
+          const a = particles[i];
+          const b = particles[j];
+          const d = Math.hypot(a.x - b.x, a.y - b.y);
+          if (d < linkDist) {
+            const alpha = (1 - d / linkDist) * (isDark ? 0.28 : 0.22);
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.strokeStyle = isDark
+              ? `rgba(129, 140, 248, ${alpha.toFixed(3)})`
+              : `rgba(79, 70, 229, ${alpha.toFixed(3)})`;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+        }
+        if (pointerActive) {
+          const p = particles[i];
+          const dm = Math.hypot(p.x - smoothX, p.y - smoothY);
+          if (dm < 175) {
+            const alpha = (1 - dm / 175) * (isDark ? 0.42 : 0.34);
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(smoothX, smoothY);
+            ctx.strokeStyle = isDark
+              ? `rgba(56, 189, 248, ${alpha.toFixed(3)})`
+              : `rgba(14, 165, 233, ${alpha.toFixed(3)})`;
+            ctx.lineWidth = 1.1;
+            ctx.stroke();
+          }
+        }
+      }
+    }
+
+    function tick(now) {
+      const prevSmooth = smoothScroll;
+      smoothScroll += (targetScroll - smoothScroll) * 0.1;
+      const deltaScroll = smoothScroll - prevSmooth;
+      scrollVelocity = scrollVelocity * 0.88 + deltaScroll * 0.12;
+
       smoothX += (mouseX - smoothX) * 0.08;
       smoothY += (mouseY - smoothY) * 0.08;
 
+      const t = (now || 0) * 0.0005;
       const s = smoothScroll;
-      const mx = (smoothX / Math.max(1, window.innerWidth) - 0.5) * 32;
-      const my = (smoothY / Math.max(1, window.innerHeight) - 0.5) * 32;
+      const mx = (smoothX / Math.max(1, cw) - 0.5) * 40;
+      const my = (smoothY / Math.max(1, ch) - 0.5) * 40;
 
-      if (grid) {
-        const gridY = -(s * 0.14) % 56;
-        grid.style.transform = `translate3d(${(mx * 0.25).toFixed(1)}px, ${gridY.toFixed(1)}px, 0)`;
+      if (ribbon1) {
+        const floatY = Math.sin(t) * 18;
+        ribbon1.style.transform = `translate3d(${(s * 0.07 + mx * 0.7).toFixed(1)}px, ${(floatY - s * 0.14 + my * 0.5).toFixed(1)}px, 0) rotate(${(-14 + Math.sin(t * 0.7) * 4 + s * 0.01).toFixed(2)}deg)`;
       }
-      if (orb1) {
-        orb1.style.transform = `translate3d(${(s * 0.06 + mx * 0.6).toFixed(1)}px, ${(-s * 0.18 + my * 0.6).toFixed(1)}px, 0) scale(${(1 + Math.min(0.18, s * 0.0002)).toFixed(3)})`;
+      if (ribbon2) {
+        const floatY2 = Math.cos(t * 0.9) * 18;
+        ribbon2.style.transform = `translate3d(${(-s * 0.08 - mx * 0.6).toFixed(1)}px, ${(floatY2 - s * 0.1 - my * 0.5).toFixed(1)}px, 0) rotate(${(-18 - Math.cos(t * 0.6) * 4 - s * 0.01).toFixed(2)}deg)`;
       }
-      if (orb2) {
-        orb2.style.transform = `translate3d(${(-s * 0.08 - mx * 0.5).toFixed(1)}px, ${(-s * 0.11 + my * 0.4).toFixed(1)}px, 0) rotate(${(s * 0.03).toFixed(1)}deg)`;
+      if (pGrid) {
+        pGrid.style.backgroundPosition = `${(mx * 0.4).toFixed(1)}px ${(s * 0.35).toFixed(1)}px`;
       }
-      if (orb3) {
-        orb3.style.transform = `translate3d(${(s * 0.05 + mx * 0.4).toFixed(1)}px, ${(-s * 0.22 - my * 0.5).toFixed(1)}px, 0)`;
+      if (geo1) {
+        geo1.style.transform = `translate3d(${(mx * 0.35).toFixed(1)}px, ${(-s * 0.09 + my * 0.35).toFixed(1)}px, 0) rotate(${(t * 14 + s * 0.08).toFixed(1)}deg)`;
+      }
+      if (geo2) {
+        geo2.style.transform = `translate3d(${(-mx * 0.3).toFixed(1)}px, ${(-s * 0.12 - my * 0.3).toFixed(1)}px, 0) rotate(${(-t * 18 - s * 0.1).toFixed(1)}deg)`;
       }
       if (glow) {
-        glow.style.transform = `translate3d(${(smoothX - 210).toFixed(1)}px, ${(smoothY - 210).toFixed(1)}px, 0)`;
+        glow.style.transform = `translate3d(${(smoothX - 230).toFixed(1)}px, ${(smoothY - 230).toFixed(1)}px, 0)`;
       }
 
+      drawConstellation(deltaScroll);
       requestAnimationFrame(tick);
     }
 
+    initParticles();
     updateScrollProgress();
     requestAnimationFrame(tick);
   }
