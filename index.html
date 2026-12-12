@@ -665,6 +665,87 @@
       grid-template-columns: repeat(auto-fill, minmax(min(46%, 200px), 1fr));
       gap: 14px;
     }
+    .icons-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(106px, 1fr));
+      gap: 11px;
+    }
+    @media (min-width: 768px) {
+      .icons-grid {
+        grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+        gap: 13px;
+      }
+    }
+    .icon-tile {
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 15px 10px 12px;
+      box-shadow: var(--shadow-sm);
+      transition: var(--transition);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      cursor: pointer;
+      position: relative;
+      text-align: center;
+      min-width: 0;
+      animation: fadeSlide 0.22s ease-out;
+    }
+    .icon-tile:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+      box-shadow: var(--shadow-lg);
+    }
+    .icon-tile.pinned {
+      border-color: rgba(245, 158, 11, 0.5);
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.2), var(--shadow-sm);
+    }
+    .tile-pin-badge {
+      position: absolute;
+      top: 8px;
+      right: 9px;
+      font-size: 0.72rem;
+      color: #f59e0b;
+      line-height: 1;
+    }
+    .tile-icon-box {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.96rem;
+      letter-spacing: 0.03em;
+      color: #fff;
+      box-shadow: 0 6px 14px rgba(15, 23, 42, 0.18);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .tile-icon-box.has-favicon {
+      background: var(--surface-elevated) !important;
+      border: 1px solid var(--border);
+      box-shadow: none;
+    }
+    .tile-icon-box img { width: 24px; height: 24px; object-fit: contain; }
+    .tile-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-main);
+      width: 100%;
+    }
+    .tile-sub {
+      font-size: 0.67rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      width: 100%;
+    }
 
     .vault-card {
       background: var(--surface);
@@ -1460,6 +1541,54 @@
   </div>
 </div>
 
+<!-- LINK DETAIL POPUP MODAL -->
+<div class="modal fade" id="linkDetailModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content p-3">
+      <div class="modal-header border-0 pb-2">
+        <div class="d-flex align-items-center gap-3 min-w-0">
+          <div id="ldIconBox" class="tile-icon-box" style="width:44px; height:44px; border-radius:13px;"></div>
+          <div class="min-w-0">
+            <h6 class="modal-title fw-bold text-truncate mb-0" id="ldTitle">Link Details</h6>
+            <div class="d-flex align-items-center gap-2 mt-1">
+              <span class="badge-tag" id="ldCategory">General</span>
+              <span class="text-muted" id="ldDate" style="font-size:0.72rem;"></span>
+            </div>
+          </div>
+        </div>
+        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+          <button class="btn-card-act star" id="ldPinBtn" onclick="togglePopupLinkPin()" title="Pin favorite"><i class="bi bi-star"></i></button>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+      </div>
+
+      <div class="modal-body pt-2">
+        <div class="info-bar mb-2">
+          <span id="ldUrlText" class="small font-mono text-truncate text-muted"><i class="bi bi-lock-fill me-1"></i>Preview hidden · ••••••••</span>
+          <button id="ldToggleBtn" class="btn-card-act flex-shrink-0" onclick="togglePopupLinkPreview()">
+            <i class="bi bi-eye"></i> Show
+          </button>
+        </div>
+        <div id="ldDescBox" class="p-2 rounded-3 small text-muted mb-2 d-none" style="background:var(--surface-elevated); border:1px solid var(--border);"></div>
+      </div>
+
+      <div class="modal-footer border-0 pt-1 justify-content-between">
+        <div class="d-flex gap-1">
+          <a id="ldOpenBtn" href="#" target="_blank" rel="noopener" class="btn-nexus btn-sm text-decoration-none d-inline-flex align-items-center gap-1" style="padding:6px 14px; font-size:0.8rem;">
+            <i class="bi bi-box-arrow-up-right"></i> Open
+          </a>
+          <button class="btn-card-act" id="ldCopyBtn" onclick="copyPopupLinkUrl(this)"><i class="bi bi-copy"></i> Copy</button>
+          <button class="btn-card-act" onclick="openPopupLinkQR()" title="QR Code"><i class="bi bi-qr-code"></i></button>
+        </div>
+        <div class="d-flex gap-1">
+          <button class="btn-card-act" onclick="editPopupLink()"><i class="bi bi-pencil-square"></i> Edit</button>
+          <button class="btn-card-act danger" onclick="deletePopupLink()"><i class="bi bi-trash"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- QR SHARE MODAL -->
 <div class="modal fade" id="qrShareModal" tabindex="-1">
   <div class="modal-dialog modal-dialog-centered modal-sm">
@@ -1840,13 +1969,15 @@
   let bankRecords = [];
   let loadedTabs = { links: false, emails: false, docs: false, photos: false, banks: false };
 
-  let noteHistoryModal, loginAuditModal, commandPaletteModal, qrShareModal, photoPreviewModal;
+  let noteHistoryModal, loginAuditModal, commandPaletteModal, qrShareModal, photoPreviewModal, linkDetailModal;
   let loginAuditData = null;
   let currentTab = 'links';
   let activeTabCategory = { links: 'All', emails: 'All', docs: 'All', photos: 'All', banks: 'All' };
   let currentSort = 'newest';
   let isGrouped = false;
-  let viewMode = 'grid'; // 'grid' | 'list'
+  let tabViewModes = { links: 'icons', emails: 'grid', docs: 'grid', photos: 'grid', banks: 'grid' };
+  let viewMode = 'icons'; // 'icons' | 'grid' | 'list'
+  let activePopupLinkIdx = -1;
   let onlyPinned = false;
   let collapsedGroups = {};
   let searchDebounceTimer = null;
@@ -1893,6 +2024,7 @@
     commandPaletteModal = new bootstrap.Modal(document.getElementById('commandPaletteModal'));
     qrShareModal = new bootstrap.Modal(document.getElementById('qrShareModal'));
     photoPreviewModal = new bootstrap.Modal(document.getElementById('photoPreviewModal'));
+    linkDetailModal = new bootstrap.Modal(document.getElementById('linkDetailModal'));
 
     if (!IS_GAS) {
       document.getElementById('demoBadge').classList.remove('d-none');
@@ -2132,6 +2264,8 @@
     document.getElementById('btnOnlyPinned').style.display = (tab === 'overview') ? 'none' : 'inline-flex';
     const linkPrevBtn = document.getElementById('btnToggleLinkPreviews');
     if (linkPrevBtn) linkPrevBtn.style.display = (tab === 'links') ? 'inline-flex' : 'none';
+    viewMode = tabViewModes[tab] || 'grid';
+    updateViewModeButton();
 
     if (tab === 'overview') renderOverview();
     else renderCurrentTab();
@@ -2324,10 +2458,32 @@
   });
 
   // ================= TOOLBAR CONTROLS =================
+  function updateViewModeButton() {
+    const icon = document.getElementById('viewModeIcon');
+    const label = document.getElementById('viewModeLabel');
+    const btn = document.getElementById('btnViewMode');
+    if (!btn || !icon || !label) return;
+    btn.style.display = currentTab === 'photos' ? 'none' : 'inline-flex';
+    if (viewMode === 'icons') {
+      icon.className = 'bi bi-app-indicator';
+      label.innerText = 'Icons';
+    } else if (viewMode === 'grid') {
+      icon.className = 'bi bi-grid-fill';
+      label.innerText = 'Grid';
+    } else {
+      icon.className = 'bi bi-list-ul';
+      label.innerText = 'List';
+    }
+  }
+
   function toggleViewMode() {
-    viewMode = viewMode === 'grid' ? 'list' : 'grid';
-    document.getElementById('viewModeIcon').className = viewMode === 'grid' ? 'bi bi-grid-fill' : 'bi bi-list-ul';
-    document.getElementById('viewModeLabel').innerText = viewMode === 'grid' ? 'Grid' : 'List';
+    if (currentTab === 'links') {
+      viewMode = viewMode === 'icons' ? 'grid' : (viewMode === 'grid' ? 'list' : 'icons');
+    } else {
+      viewMode = viewMode === 'grid' ? 'list' : 'grid';
+    }
+    tabViewModes[currentTab] = viewMode;
+    updateViewModeButton();
     renderCurrentTab();
   }
 
@@ -2448,7 +2604,7 @@
       if (isCollapsed) body.style.display = 'none';
 
       const grid = document.createElement('div');
-      grid.className = isPhotos ? 'photos-grid' : ('vault-grid' + (viewMode === 'list' ? ' list-mode' : ''));
+      grid.className = isPhotos ? 'photos-grid' : (viewMode === 'icons' && currentTab === 'links' ? 'icons-grid' : ('vault-grid' + (viewMode === 'list' ? ' list-mode' : '')));
       items.forEach((it, idx) => grid.appendChild(renderCardFn(it, idx)));
       body.appendChild(grid);
       grp.appendChild(body);
@@ -2555,6 +2711,118 @@
     }).deleteUsefulLink(rowIndex, activeKey);
   }
 
+  function getLinkMonogram(title) {
+    const words = String(title || '').trim().split(/[\s\-_.:/]+/).filter(Boolean);
+    if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
+    const clean = String(title || 'LN').replace(/[^a-zA-Z0-9]/g, '');
+    return (clean.slice(0, 2) || 'LN').toUpperCase();
+  }
+
+  function getTileTone(cat) {
+    const c = String(cat || '').toLowerCase();
+    if (c.includes('job') || c.includes('career')) return 'linear-gradient(135deg, #4f46e5, #6366f1)';
+    if (c.includes('dev') || c.includes('tool')) return 'linear-gradient(135deg, #7c3aed, #a855f7)';
+    if (c.includes('fin') || c.includes('bank')) return 'linear-gradient(135deg, #059669, #10b981)';
+    if (c.includes('learn')) return 'linear-gradient(135deg, #d97706, #f59e0b)';
+    if (c.includes('track')) return 'linear-gradient(135deg, #0284c7, #06b6d4)';
+    if (c.includes('shop') || c.includes('food')) return 'linear-gradient(135deg, #db2777, #ec4899)';
+    return 'linear-gradient(135deg, #334155, #4f46e5)';
+  }
+
+  function openLinkDetailModal(idx) {
+    activePopupLinkIdx = idx;
+    renderLinkDetailModal();
+    linkDetailModal.show();
+  }
+
+  function renderLinkDetailModal() {
+    const item = curatedLinks[activePopupLinkIdx];
+    if (!item) return;
+    const pinned = isItemPinned('links', item);
+    const isShown = showAllLinkPreviews || Boolean(revealedLinks[activePopupLinkIdx]);
+    const host = getDomainHost(item.url);
+
+    const iconBox = document.getElementById('ldIconBox');
+    if (isShown) {
+      iconBox.className = 'tile-icon-box has-favicon';
+      iconBox.style.background = '';
+      iconBox.innerHTML = `<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64" onerror="this.style.display='none'; this.parentElement.innerHTML='<i class=\\'bi bi-globe text-primary fs-5\\'></i>'" alt="">`;
+    } else {
+      iconBox.className = 'tile-icon-box';
+      iconBox.style.background = getTileTone(item.category);
+      iconBox.innerText = getLinkMonogram(item.title);
+    }
+
+    document.getElementById('ldTitle').innerText = item.title;
+    document.getElementById('ldCategory').innerText = item.category || 'General';
+    document.getElementById('ldDate').innerText = item.dateAdded || '';
+
+    const pinBtn = document.getElementById('ldPinBtn');
+    pinBtn.className = 'btn-card-act star' + (pinned ? ' active' : '');
+    pinBtn.innerHTML = `<i class="bi bi-star${pinned ? '-fill' : ''}"></i>`;
+
+    const urlEl = document.getElementById('ldUrlText');
+    const toggleBtn = document.getElementById('ldToggleBtn');
+    const descBox = document.getElementById('ldDescBox');
+
+    if (isShown) {
+      urlEl.className = 'small font-mono text-truncate text-primary';
+      urlEl.innerText = item.url;
+      toggleBtn.innerHTML = '<i class="bi bi-eye-slash"></i> Hide';
+      if (item.description) {
+        descBox.innerText = item.description;
+        descBox.classList.remove('d-none');
+      } else {
+        descBox.classList.add('d-none');
+      }
+    } else {
+      urlEl.className = 'small font-mono text-truncate text-muted';
+      urlEl.innerHTML = '<i class="bi bi-lock-fill me-1"></i>Preview hidden · ••••••••';
+      toggleBtn.innerHTML = '<i class="bi bi-eye"></i> Show';
+      descBox.classList.add('d-none');
+    }
+
+    document.getElementById('ldOpenBtn').href = item.url;
+  }
+
+  function togglePopupLinkPreview() {
+    if (activePopupLinkIdx < 0) return;
+    revealedLinks[activePopupLinkIdx] = !revealedLinks[activePopupLinkIdx];
+    renderLinkDetailModal();
+    renderLinksFeed();
+  }
+
+  function togglePopupLinkPin() {
+    if (activePopupLinkIdx < 0 || !curatedLinks[activePopupLinkIdx]) return;
+    togglePinItem('links', curatedLinks[activePopupLinkIdx]);
+    renderLinkDetailModal();
+  }
+
+  function copyPopupLinkUrl(btn) {
+    if (activePopupLinkIdx < 0 || !curatedLinks[activePopupLinkIdx]) return;
+    copyToClipboard(curatedLinks[activePopupLinkIdx].url, btn);
+  }
+
+  function openPopupLinkQR() {
+    if (activePopupLinkIdx < 0 || !curatedLinks[activePopupLinkIdx]) return;
+    const item = curatedLinks[activePopupLinkIdx];
+    openQRModal(item.title, item.url);
+  }
+
+  function editPopupLink() {
+    if (activePopupLinkIdx < 0) return;
+    const idx = activePopupLinkIdx;
+    linkDetailModal.hide();
+    setTimeout(() => editUsefulLink(idx), 180);
+  }
+
+  function deletePopupLink() {
+    if (activePopupLinkIdx < 0 || !curatedLinks[activePopupLinkIdx]) return;
+    const rowIdx = curatedLinks[activePopupLinkIdx].rowIndex;
+    linkDetailModal.hide();
+    deleteUsefulLinkRecord(rowIdx);
+  }
+
   function toggleLinkPreview(idx) {
     revealedLinks[idx] = !revealedLinks[idx];
     renderLinksFeed();
@@ -2591,7 +2859,30 @@
     const sorted = sortItems(filtered, 'title');
     const container = document.getElementById('linksResultContainer');
 
+    const createIconTile = (item) => {
+      const idx = curatedLinks.indexOf(item);
+      const pinned = isItemPinned('links', item);
+      const host = getDomainHost(item.url);
+      const isShown = showAllLinkPreviews || Boolean(revealedLinks[idx]);
+      const tile = document.createElement('button');
+      tile.type = 'button';
+      tile.className = 'icon-tile' + (pinned ? ' pinned' : '');
+      tile.onclick = () => openLinkDetailModal(idx);
+      tile.innerHTML = `
+        ${pinned ? '<span class="tile-pin-badge"><i class="bi bi-star-fill"></i></span>' : ''}
+        <div class="tile-icon-box ${isShown ? 'has-favicon' : ''}" style="${isShown ? '' : 'background:' + getTileTone(item.category)}">
+          ${isShown
+            ? `<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64" onerror="this.style.display='none'; this.parentElement.innerHTML='<i class=\\'bi bi-globe text-primary fs-5\\'></i>'" alt="">`
+            : escapeHtml(getLinkMonogram(item.title))}
+        </div>
+        <div class="tile-title text-truncate">${escapeHtml(item.title)}</div>
+        <div class="tile-sub text-truncate">${escapeHtml(isShown ? host : (item.category || 'General'))}</div>
+      `;
+      return tile;
+    };
+
     const createCard = (item) => {
+      if (viewMode === 'icons') return createIconTile(item);
       const idx = curatedLinks.indexOf(item);
       const pinned = isItemPinned('links', item);
       const host = getDomainHost(item.url);
@@ -2645,7 +2936,7 @@
       container.innerHTML = '';
       if (!sorted.length) { container.innerHTML = '<div class="vault-card text-center text-muted py-5">No saved links found.</div>'; return; }
       const grid = document.createElement('div');
-      grid.className = 'vault-grid' + (viewMode === 'list' ? ' list-mode' : '');
+      grid.className = viewMode === 'icons' ? 'icons-grid' : ('vault-grid' + (viewMode === 'list' ? ' list-mode' : ''));
       sorted.forEach(item => grid.appendChild(createCard(item)));
       container.appendChild(grid);
     }
