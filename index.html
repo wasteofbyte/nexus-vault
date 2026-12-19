@@ -1232,6 +1232,20 @@
       <i class="bi bi-stars me-1"></i><b>Demo Mode:</b> Exploring sample data. Reload page to return to your live Google Sheet Vault.
     </div>
 
+    <!-- Biometric Passkey Quick Unlock (shown if device is enrolled) -->
+    <div id="biometricUnlockBox" class="d-none mb-3">
+      <button id="bioUnlockBtn" type="button" class="btn-nexus w-100 py-2 fs-6 d-flex align-items-center justify-content-center gap-2" onclick="unlockWithBiometric()" style="background:linear-gradient(135deg, #10b981, #059669); box-shadow:0 8px 22px rgba(16,185,129,0.28);">
+        <i class="bi bi-fingerprint fs-5"></i>
+        <span>Unlock with Face ID / Touch ID</span>
+      </button>
+      <div class="text-muted mt-1" id="bioDeviceLabel" style="font-size:0.72rem;"></div>
+      <div class="d-flex align-items-center gap-2 my-3">
+        <div class="flex-grow-1 border-top" style="border-color:var(--border) !important;"></div>
+        <span class="text-muted" style="font-size:0.68rem; letter-spacing:0.06em;">OR MASTER KEY</span>
+        <div class="flex-grow-1 border-top" style="border-color:var(--border) !important;"></div>
+      </div>
+    </div>
+
     <div class="mb-3 text-start">
       <label class="form-label mb-1">Master Key</label>
       <div class="input-group">
@@ -1377,6 +1391,24 @@
 
     <!-- Dynamic Workspace Content -->
     <main class="workspace-container">
+      <div id="biometricEnrollBanner" class="d-none mb-3 p-3 rounded-4 d-flex flex-wrap align-items-center justify-content-between gap-2" style="background:linear-gradient(135deg, rgba(16,185,129,0.12), rgba(99,102,241,0.12)); border:1px solid rgba(16,185,129,0.32);">
+        <div class="d-flex align-items-center gap-2 min-w-0">
+          <div class="d-inline-flex align-items-center justify-content-center rounded-3 text-success" style="width:36px; height:36px; background:rgba(16,185,129,0.16); flex-shrink:0;">
+            <i class="bi bi-fingerprint fs-5"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="fw-bold small">Skip typing Master Key next time?</div>
+            <div class="text-muted" style="font-size:0.72rem;">Enable Face ID / Touch ID / Fingerprint on this device for 1-tap secure unlock.</div>
+          </div>
+        </div>
+        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+          <button type="button" class="btn-nexus btn-sm" id="bioBannerEnrollBtn" onclick="enableBiometricUnlock()" style="padding:6px 12px; font-size:0.76rem;">
+            <i class="bi bi-fingerprint me-1"></i>Enable Biometrics
+          </button>
+          <button type="button" class="btn-card-act" onclick="dismissBiometricBanner()" title="Not now"><i class="bi bi-x-lg"></i></button>
+        </div>
+      </div>
+
       <div class="section-hero">
         <div>
           <h1 class="section-title" id="appTitle">Links Hub</h1>
@@ -1964,6 +1996,22 @@
         <div id="loginAuditSummary" class="small"></div>
         <button id="pastActivityButton" class="btn-card-act mt-3" onclick="togglePastLoginActivity()"><i class="bi bi-clock-history"></i> Show all past activity</button>
         <div id="loginAuditHistory" class="mt-2 small" style="display:none"></div>
+
+        <hr class="my-3" style="border-color:var(--border);">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <div>
+            <div class="small fw-bold"><i class="bi bi-fingerprint text-success me-1"></i>Biometric Passkey Devices</div>
+            <div class="text-muted" style="font-size:0.7rem;">Face ID / Touch ID unlocks with a revocable token (no Master Key stored locally).</div>
+          </div>
+          <button type="button" class="btn-nexus btn-sm d-none" id="auditEnrollBioBtn" onclick="enableBiometricUnlock()" style="padding:5px 10px; font-size:0.72rem;">
+            <i class="bi bi-plus-lg"></i> Add This Device
+          </button>
+        </div>
+        <div id="biometricDevicesList" class="small text-muted mb-2">Loading devices...</div>
+        <div class="d-flex flex-wrap gap-2 mt-2">
+          <button type="button" class="btn-card-act danger" onclick="revokeAllDevicesAction()"><i class="bi bi-shield-x"></i> Log out all sessions</button>
+        </div>
+
         <div class="mt-3 text-muted small">Marker is logged for recognition only. Unexpected entries trigger an alert email.</div>
       </div>
     </div>
@@ -2762,6 +2810,9 @@
     setupDropZone('docDropZone', 'docFilesInput', files => onDocFilesSelected({ files }));
     setupDropZone('photoDropZone', 'photoFileInput', files => onPhotoFileSelected({ files }));
     initBackgroundScrollFX();
+    renderBiometricLockUI();
+    tryAutoRestoreSession();
+    initIdleAutoLock();
 
     document.getElementById('commandPaletteModal').addEventListener('shown.bs.modal', () => {
       const inp = document.getElementById('cmdPaletteInput');
@@ -2825,6 +2876,305 @@
     else { inp.type = 'password'; eye.className = 'bi bi-eye'; }
   }
 
+  const BIO_STORAGE_KEY = 'nexus_biometric_device';
+  const SESSION_STORAGE_KEY = 'nexus_session_token';
+  let idleLockTimer = null;
+
+  function bufToBase64Url(buf) {
+    const bytes = new Uint8Array(buf);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function base64UrlToBuf(b64u) {
+    let s = String(b64u || '').replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    const bin = atob(s);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes.buffer;
+  }
+
+  function bufToHex(bytes) {
+    return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  function detectFriendlyDeviceName() {
+    const ua = navigator.userAgent || '';
+    let os = 'Device';
+    if (/iPhone/i.test(ua)) os = 'iPhone';
+    else if (/iPad/i.test(ua)) os = 'iPad';
+    else if (/Android/i.test(ua)) os = 'Android';
+    else if (/Macintosh|Mac OS X/i.test(ua)) os = 'Mac';
+    else if (/Windows/i.test(ua)) os = 'Windows PC';
+    else if (/Linux/i.test(ua)) os = 'Linux';
+    let br = 'Browser';
+    if (/Edg\//i.test(ua)) br = 'Edge';
+    else if (/Chrome\//i.test(ua)) br = 'Chrome';
+    else if (/Safari\//i.test(ua)) br = 'Safari';
+    else if (/Firefox\//i.test(ua)) br = 'Firefox';
+    return `${os} · ${br}`;
+  }
+
+  function getSavedBiometricDevice() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(BIO_STORAGE_KEY) || 'null');
+      if (parsed && parsed.deviceId && parsed.credentialId && parsed.rpId === window.location.hostname) {
+        return parsed;
+      }
+      return null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function canUseBiometrics() {
+    return Boolean(IS_GAS && window.PublicKeyCredential && navigator.credentials && window.isSecureContext);
+  }
+
+  function renderBiometricLockUI() {
+    const box = document.getElementById('biometricUnlockBox');
+    const lbl = document.getElementById('bioDeviceLabel');
+    if (!box) return;
+    const saved = getSavedBiometricDevice();
+    if (saved && canUseBiometrics()) {
+      box.classList.remove('d-none');
+      lbl.innerHTML = `<i class="bi bi-check-circle-fill text-success me-1"></i>Enrolled: <b>${escapeHtml(saved.deviceName || 'This device')}</b>`;
+    } else {
+      box.classList.add('d-none');
+    }
+  }
+
+  function updateBiometricEnrollBanner() {
+    const banner = document.getElementById('biometricEnrollBanner');
+    if (!banner) return;
+    const dismissed = sessionStorage.getItem('nexus_bio_banner_dismissed') === '1';
+    const show = canUseBiometrics() && !getSavedBiometricDevice() && !dismissed;
+    banner.classList.toggle('d-none', !show);
+  }
+
+  function dismissBiometricBanner() {
+    sessionStorage.setItem('nexus_bio_banner_dismissed', '1');
+    document.getElementById('biometricEnrollBanner').classList.add('d-none');
+  }
+
+  function extractP256FromCreateResponse(cred) {
+    const resp = cred.response;
+    if (typeof resp.getPublicKey === 'function') {
+      const spki = resp.getPublicKey();
+      if (spki) {
+        const bytes = new Uint8Array(spki);
+        if (bytes.length >= 65 && bytes[bytes.length - 65] === 0x04) {
+          const pub65 = bytes.slice(bytes.length - 65);
+          return { pubX: bufToHex(pub65.slice(1, 33)), pubY: bufToHex(pub65.slice(33, 65)) };
+        }
+      }
+    }
+    if (resp.attestationObject) {
+      const att = new Uint8Array(resp.attestationObject);
+      for (let i = 0; i < att.length - 70; i++) {
+        if (att[i] === 0x21 && att[i + 1] === 0x58 && att[i + 2] === 0x20 &&
+            att[i + 35] === 0x22 && att[i + 36] === 0x58 && att[i + 37] === 0x20) {
+          return {
+            pubX: bufToHex(att.slice(i + 3, i + 35)),
+            pubY: bufToHex(att.slice(i + 38, i + 70))
+          };
+        }
+      }
+    }
+    return null;
+  }
+
+  async function enableBiometricUnlock() {
+    if (!canUseBiometrics()) {
+      showToast('Biometric passkeys require HTTPS (use the GitHub Pages URL).', 'bi-exclamation-triangle', true);
+      return;
+    }
+    const defaultName = detectFriendlyDeviceName();
+    const deviceName = (prompt('Name this trusted device:', defaultName) || '').trim();
+    if (!deviceName) return;
+
+    const btnBanner = document.getElementById('bioBannerEnrollBtn');
+    const btnAudit = document.getElementById('auditEnrollBioBtn');
+    if (btnBanner) { btnBanner.disabled = true; btnBanner.innerText = 'Waiting for Face ID / Touch ID...'; }
+    if (btnAudit) { btnAudit.disabled = true; }
+
+    try {
+      const challenge = new Uint8Array(32);
+      crypto.getRandomValues(challenge);
+      const userId = new Uint8Array(16);
+      crypto.getRandomValues(userId);
+      const rpId = window.location.hostname;
+
+      const cred = await navigator.credentials.create({
+        publicKey: {
+          challenge,
+          rp: { name: 'Nexus Vault', id: rpId },
+          user: { id: userId, name: 'saurav@nexusvault', displayName: 'Saurav Patel' },
+          pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+          authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
+          timeout: 60000
+        }
+      });
+
+      const pub = extractP256FromCreateResponse(cred);
+      if (!pub) throw new Error('Could not read P-256 public key from authenticator.');
+      const credentialId = bufToBase64Url(cred.rawId);
+
+      google.script.run.withSuccessHandler(res => {
+        if (btnBanner) { btnBanner.disabled = false; btnBanner.innerHTML = '<i class="bi bi-fingerprint me-1"></i>Enable Biometrics'; }
+        if (btnAudit) { btnAudit.disabled = false; }
+        if (res && res.success) {
+          localStorage.setItem(BIO_STORAGE_KEY, JSON.stringify({
+            deviceId: res.deviceId,
+            credentialId,
+            deviceName: res.deviceName || deviceName,
+            rpId
+          }));
+          updateBiometricEnrollBanner();
+          renderBiometricLockUI();
+          if (document.getElementById('loginAuditModal').classList.contains('show')) loadBiometricDevicesUI();
+          showToast(`Biometric unlock enabled for ${res.deviceName || deviceName}!`, 'bi-fingerprint');
+        } else {
+          showToast((res && res.error) || 'Failed to register device', 'bi-x-circle', true);
+        }
+      }).withFailureHandler(err => {
+        if (btnBanner) { btnBanner.disabled = false; btnBanner.innerHTML = '<i class="bi bi-fingerprint me-1"></i>Enable Biometrics'; }
+        if (btnAudit) { btnAudit.disabled = false; }
+        showToast(err.message || 'Enrollment failed (ensure updated Code.gs is deployed)', 'bi-x-circle', true);
+      }).registerBiometricDevice({ key: activeKey, deviceName, credentialId, pubX: pub.pubX, pubY: pub.pubY, rpId });
+    } catch (err) {
+      if (btnBanner) { btnBanner.disabled = false; btnBanner.innerHTML = '<i class="bi bi-fingerprint me-1"></i>Enable Biometrics'; }
+      if (btnAudit) { btnAudit.disabled = false; }
+      if (err && err.name !== 'NotAllowedError') {
+        showToast(err.message || 'Biometric setup cancelled or unavailable', 'bi-exclamation-triangle', true);
+      }
+    }
+  }
+
+  function unlockWithBiometric() {
+    const saved = getSavedBiometricDevice();
+    const err = document.getElementById('lockError');
+    const btn = document.getElementById('bioUnlockBtn');
+    const card = document.getElementById('lockCard');
+    err.style.display = 'none';
+
+    if (!saved || !canUseBiometrics()) {
+      renderBiometricLockUI();
+      return;
+    }
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Checking device...';
+
+    google.script.run.withSuccessHandler(async chRes => {
+      if (!chRes || !chRes.success) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-fingerprint fs-5"></i><span>Unlock with Face ID / Touch ID</span>';
+        if (chRes && chRes.unknownDevice) {
+          localStorage.removeItem(BIO_STORAGE_KEY);
+          renderBiometricLockUI();
+        }
+        err.innerText = (chRes && chRes.error) || 'Could not start biometric unlock.';
+        err.style.display = 'block';
+        return;
+      }
+
+      try {
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Waiting for Face ID / Touch ID...';
+        const assertion = await navigator.credentials.get({
+          publicKey: {
+            challenge: base64UrlToBuf(chRes.challenge),
+            rpId: chRes.rpId || saved.rpId,
+            allowCredentials: [{ id: base64UrlToBuf(saved.credentialId), type: 'public-key' }],
+            userVerification: 'required',
+            timeout: 60000
+          }
+        });
+
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Verifying signature...';
+        google.script.run.withSuccessHandler(res => {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="bi bi-fingerprint fs-5"></i><span>Unlock with Face ID / Touch ID</span>';
+          if (res && res.authorized) {
+            activeKey = res.sessionToken;
+            sessionStorage.setItem(SESSION_STORAGE_KEY, activeKey);
+            loginAuditData = res;
+            onVaultUnlocked();
+          } else {
+            if (res && res.unknownDevice) {
+              localStorage.removeItem(BIO_STORAGE_KEY);
+              renderBiometricLockUI();
+            }
+            err.innerText = (res && res.error) || 'Biometric unlock failed.';
+            err.style.display = 'block';
+            card.classList.remove('shake-anim'); void card.offsetWidth; card.classList.add('shake-anim');
+          }
+        }).withFailureHandler(e => {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="bi bi-fingerprint fs-5"></i><span>Unlock with Face ID / Touch ID</span>';
+          err.innerText = e.message || 'Verification failed.';
+          err.style.display = 'block';
+        }).verifyBiometricLogin({
+          deviceId: saved.deviceId,
+          credentialId: saved.credentialId,
+          clientDataJSON: bufToBase64Url(assertion.response.clientDataJSON),
+          authenticatorData: bufToBase64Url(assertion.response.authenticatorData),
+          signature: bufToBase64Url(assertion.response.signature)
+        });
+      } catch (bioErr) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-fingerprint fs-5"></i><span>Unlock with Face ID / Touch ID</span>';
+        if (bioErr && bioErr.name !== 'NotAllowedError') {
+          err.innerText = bioErr.message || 'Biometric prompt failed.';
+          err.style.display = 'block';
+        }
+      }
+    }).withFailureHandler(e => {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-fingerprint fs-5"></i><span>Unlock with Face ID / Touch ID</span>';
+      err.innerText = (e && e.message) || 'Backend error. Ensure updated Code.gs is deployed.';
+      err.style.display = 'block';
+    }).getBiometricChallenge(saved.deviceId);
+  }
+
+  function tryAutoRestoreSession() {
+    if (!IS_GAS) return;
+    const tok = sessionStorage.getItem(SESSION_STORAGE_KEY);
+    if (!tok || !tok.startsWith('nxv_')) return;
+    const btn = document.getElementById('unlockBtn');
+    const orig = btn.innerHTML;
+    btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Restoring session...';
+    google.script.run.withSuccessHandler(res => {
+      btn.disabled = false; btn.innerHTML = orig;
+      if (res && res.authorized) {
+        activeKey = tok;
+        loginAuditData = res;
+        onVaultUnlocked();
+      } else {
+        sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      }
+    }).withFailureHandler(() => {
+      btn.disabled = false; btn.innerHTML = orig;
+    }).verifySessionToken(tok);
+  }
+
+  function initIdleAutoLock() {
+    const reset = () => {
+      if (idleLockTimer) clearTimeout(idleLockTimer);
+      if (activeKey && document.getElementById('mainVaultApp').style.display !== 'none') {
+        idleLockTimer = setTimeout(() => {
+          if (activeKey) {
+            lockVault();
+            showToast('Vault auto-locked after 20 minutes of inactivity', 'bi-shield-lock');
+          }
+        }, 20 * 60 * 1000);
+      }
+    };
+    ['mousemove', 'keydown', 'touchstart', 'click'].forEach(ev => document.addEventListener(ev, reset, { passive: true }));
+  }
+
   function unlockVault() {
     const input = document.getElementById('masterKeyInput').value.trim();
     const marker = document.getElementById('loginMarkerInput').value.trim();
@@ -2857,7 +3207,8 @@
       .withSuccessHandler(res => {
         btn.disabled = false; btn.innerHTML = '<i class="bi bi-unlock-fill me-1"></i> Unlock Vault';
         if (res && res.authorized) {
-          activeKey = input;
+          activeKey = res.sessionToken || input;
+          if (res.sessionToken) sessionStorage.setItem(SESSION_STORAGE_KEY, res.sessionToken);
           loginAuditData = res;
           onVaultUnlocked();
         } else {
@@ -2877,6 +3228,7 @@
   function onVaultUnlocked() {
     document.getElementById('lockScreen').style.display = "none";
     document.getElementById('mainVaultApp').style.display = "flex";
+    updateBiometricEnrollBanner();
     preloadAllTabs();
     navigateTab('links');
     showToast('Vault unlocked securely', 'bi-shield-check');
@@ -2897,6 +3249,12 @@
   }
 
   function lockVault() {
+    const tokenToRevoke = activeKey;
+    if (IS_GAS && String(tokenToRevoke || '').startsWith('nxv_')) {
+      google.script.run.withFailureHandler(() => {}).revokeSessionToken(tokenToRevoke);
+    }
+    sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    if (idleLockTimer) { clearTimeout(idleLockTimer); idleLockTimer = null; }
     activeKey = "";
     revealedLinks = {};
     revealedDocs = {};
@@ -2913,7 +3271,73 @@
     document.getElementById('lockScreen').style.display = "flex";
     document.getElementById('masterKeyInput').value = "";
     document.getElementById('loginMarkerInput').value = "";
+    renderBiometricLockUI();
     showToast('Vault locked', 'bi-lock-fill');
+  }
+
+  function loadBiometricDevicesUI() {
+    const listEl = document.getElementById('biometricDevicesList');
+    const enrollBtn = document.getElementById('auditEnrollBioBtn');
+    if (enrollBtn) {
+      const canEnroll = canUseBiometrics() && !getSavedBiometricDevice();
+      enrollBtn.classList.toggle('d-none', !canEnroll);
+    }
+    if (!IS_GAS) {
+      listEl.innerHTML = '<div class="text-muted">Biometric passkeys are active only in live Google Sheet mode.</div>';
+      return;
+    }
+    listEl.innerHTML = '<span class="spinner-border spinner-border-sm text-primary me-1"></span>Checking trusted devices...';
+    const currentBio = getSavedBiometricDevice();
+    google.script.run.withSuccessHandler(res => {
+      if (!res || !res.success) {
+        listEl.innerHTML = '<div class="text-muted">Update Code.gs to manage biometric devices.</div>';
+        return;
+      }
+      const devs = res.devices || [];
+      if (!devs.length) {
+        listEl.innerHTML = '<div class="text-muted">No biometric devices registered yet.</div>';
+        return;
+      }
+      listEl.innerHTML = devs.map(d => {
+        const isCurrent = currentBio && currentBio.deviceId === d.deviceId;
+        return `
+          <div class="d-flex align-items-center justify-content-between gap-2 p-2 rounded-3 mb-1" style="background:var(--surface-elevated); border:1px solid var(--border);">
+            <div class="min-w-0">
+              <div class="fw-semibold text-truncate">${escapeHtml(d.deviceName)} ${isCurrent ? '<span class="badge bg-success-subtle text-success ms-1" style="font-size:0.65rem;">This Device</span>' : ''}</div>
+              <div class="text-muted" style="font-size:0.68rem;">Added ${escapeHtml(d.createdAt || '')} · Last used ${escapeHtml(d.lastUsedAt || '')}</div>
+            </div>
+            <button type="button" class="btn-card-act danger flex-shrink-0" onclick="removeBiometricDeviceAction('${escapeAttr(d.deviceId)}')"><i class="bi bi-trash"></i></button>
+          </div>
+        `;
+      }).join('');
+    }).withFailureHandler(() => {
+      listEl.innerHTML = '<div class="text-muted">Deploy updated Code.gs to view registered devices.</div>';
+    }).listBiometricDevices(activeKey);
+  }
+
+  function removeBiometricDeviceAction(deviceId) {
+    if (!confirm('Remove this biometric device? It will require Master Key next time.')) return;
+    google.script.run.withSuccessHandler(res => {
+      if (res && res.success) {
+        const cur = getSavedBiometricDevice();
+        if (cur && (deviceId === 'ALL' || cur.deviceId === deviceId)) {
+          localStorage.removeItem(BIO_STORAGE_KEY);
+          updateBiometricEnrollBanner();
+        }
+        loadBiometricDevicesUI();
+        showToast('Biometric device removed');
+      }
+    }).removeBiometricDevice(deviceId, activeKey);
+  }
+
+  function revokeAllDevicesAction() {
+    if (!IS_GAS) { lockVault(); return; }
+    if (!confirm('Log out all active sessions on all devices?')) return;
+    google.script.run.withSuccessHandler(() => {
+      loginAuditModal.hide();
+      lockVault();
+      showToast('All active sessions revoked', 'bi-shield-check');
+    }).revokeAllSessions(activeKey);
   }
 
   function openLoginAudit() {
@@ -2928,6 +3352,7 @@
     ).join('') || '<div class="text-muted py-2">No earlier activity recorded.</div>';
     document.getElementById('loginAuditHistory').style.display = 'none';
     document.getElementById('pastActivityButton').innerHTML = '<i class="bi bi-clock-history"></i> Show all past activity';
+    loadBiometricDevicesUI();
     loginAuditModal.show();
   }
 
