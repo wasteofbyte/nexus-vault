@@ -5114,13 +5114,27 @@
       renderCertsFeed(); updateSidebarCounts(); return;
     }
     google.script.run.withSuccessHandler(certs => {
-      certRecords = (certs && certs.length) ? certs : DEFAULT_CERTIFICATES.map(x => ({ ...x, fields: x.fields.map(f => ({ ...f })) }));
+      const sheetCerts = Array.isArray(certs) ? certs : [];
+      if (!q) {
+        const existingTitles = new Set(sheetCerts.map(c => String(c.title || '').trim().toLowerCase()));
+        const missingDefaults = DEFAULT_CERTIFICATES
+          .filter(d => !existingTitles.has(String(d.title || '').trim().toLowerCase()))
+          .map(d => ({ ...d, rowIndex: 0, fields: d.fields.map(f => ({ ...f })) }));
+        certRecords = sheetCerts.concat(missingDefaults);
+        if (missingDefaults.length && google.script.run.seedCertificates) {
+          google.script.run.withSuccessHandler(r => {
+            if (r && r.added) loadCertsFeed('');
+          }).withFailureHandler(() => {}).seedCertificates(activeKey);
+        }
+      } else {
+        certRecords = sheetCerts;
+      }
       loadedTabs.certs = true;
       if (currentTab === 'certs') renderCertsFeed();
       updateSidebarCounts();
     }).withFailureHandler(() => {
       // Fallback to pre-extracted details until updated Code.gs is deployed
-      certRecords = DEFAULT_CERTIFICATES.map(x => ({ ...x, fields: x.fields.map(f => ({ ...f })) }));
+      certRecords = DEFAULT_CERTIFICATES.map(x => ({ ...x, rowIndex: 0, fields: x.fields.map(f => ({ ...f })) }));
       if (currentTab === 'certs') renderCertsFeed();
       updateSidebarCounts();
     }).searchCertificates(q, activeKey);
