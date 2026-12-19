@@ -1724,9 +1724,22 @@
           </div>
         </div>
 
-        <!-- Inline Drive Preview Frame -->
+        <!-- Inline PDF / Document Preview Panel -->
         <div id="ddPreviewWrap" class="d-none mb-2 rounded-3 overflow-hidden" style="border:1px solid var(--border-strong); background:var(--surface-elevated);">
-          <iframe id="ddPreviewFrame" src="about:blank" style="width:100%; height:360px; border:0;" allow="autoplay"></iframe>
+          <div class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom" style="border-color:var(--border) !important; background:rgba(99,102,241,0.06);">
+            <span id="ddPreviewMeta" class="small fw-semibold text-muted"><i class="bi bi-file-earmark-pdf me-1 text-primary"></i>Preview</span>
+            <div class="d-flex align-items-center gap-1">
+              <a id="ddPreviewOpenTab" href="#" target="_blank" rel="noopener" class="btn-card-act d-none"><i class="bi bi-arrows-fullscreen"></i> Full View</a>
+              <button type="button" class="btn-card-act" onclick="togglePopupDocPreview(false)"><i class="bi bi-x-lg"></i></button>
+            </div>
+          </div>
+          <div id="ddPreviewStatus" class="p-4 text-center small text-muted d-none"></div>
+          <div id="ddPdfPages" class="d-none p-2 d-flex flex-column gap-2 align-items-center" style="max-height:420px; overflow-y:auto; background:#111827;"></div>
+          <div id="ddPreviewImgWrap" class="d-none p-2 text-center" style="max-height:420px; overflow:auto;">
+            <img id="ddPreviewImg" src="" alt="Document Preview" style="max-width:100%; border-radius:8px;">
+          </div>
+          <pre id="ddPreviewText" class="d-none p-3 m-0 small font-mono" style="max-height:360px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere;"></pre>
+          <iframe id="ddPreviewFrame" class="d-none" src="about:blank" style="width:100%; height:380px; border:0;" allow="autoplay"></iframe>
         </div>
 
         <!-- Inline Rename / Move Folder Panel -->
@@ -2086,7 +2099,11 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
+  if (typeof pdfjsLib !== 'undefined' && pdfjsLib.GlobalWorkerOptions) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  }
   const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxlkeKXrD6IJHWnllt7xq62o3lixELlSD5HFsMmN2cHWxCBPMZCs2wBGMkw68HdIeyM/exec";
   const HAS_NATIVE_GAS = (typeof google !== 'undefined' && google.script && google.script.run);
 
@@ -2161,6 +2178,7 @@
   let activePopupDocIdx = -1;
   let activePopupCertIdx = -1;
   let revealedDocs = {};
+  let docPreviewCache = {};
   let onlyPinned = false;
   let collapsedGroups = {};
   let searchDebounceTimer = null;
@@ -2226,6 +2244,9 @@
         { section: 'Board & School', label: 'School Name', value: 'L K HIGH SCHOOL SABNIMA PATNA' },
         { section: 'Board & School', label: 'Exam Centre', value: 'GOVT HIGH SCHOOL, RAJENDRA NAGAR PATNA' },
         { section: 'Board & School', label: 'Candidate Type', value: 'REGULAR' },
+        { section: 'Board & School', label: 'Session', value: '2013-14' },
+        { section: 'Board & School', label: 'Session Start Date', value: '05-06-2013' },
+        { section: 'Board & School', label: 'Session End Date', value: '05-06-2014' },
         { section: 'Roll & Registration', label: 'Registration No', value: '71208-41710-13' },
         { section: 'Roll & Registration', label: 'Registration Year', value: '2013' },
         { section: 'Roll & Registration', label: 'Roll Code', value: '71208' },
@@ -2262,6 +2283,10 @@
         { section: 'Board & College', label: 'College Name', value: 'R.L.S.Y. COLLEGE, BAKHTIARPUR, PATNA' },
         { section: 'Board & College', label: 'Exam Centre', value: 'B.N. COLLEGIATE SCHOOL, PATNA' },
         { section: 'Board & College', label: 'Session', value: '2014-16' },
+        { section: 'Board & College', label: 'Session Start Date (12th)', value: '05-06-2015' },
+        { section: 'Board & College', label: 'Session End Date (12th)', value: '10-05-2016' },
+        { section: 'Board & College', label: 'Intermediate Start (11th-12th)', value: '05-06-2014' },
+        { section: 'Board & College', label: 'Intermediate End (11th-12th)', value: '10-05-2016' },
         { section: 'Roll & Registration', label: 'Enlistment / Reg No', value: '17005-R-1103/14' },
         { section: 'Roll & Registration', label: 'Roll Code', value: '17005' },
         { section: 'Roll & Registration', label: 'Roll No', value: '10583' },
@@ -2299,6 +2324,9 @@
         { section: 'University & Course', label: 'Degree', value: 'Bachelor of Technology' },
         { section: 'University & Course', label: 'Branch / Stream', value: 'Computer Science & Engineering' },
         { section: 'University & Course', label: 'Session / Batch', value: '2017-2021' },
+        { section: 'University & Course', label: 'Session Start Date', value: '22-07-2017' },
+        { section: 'University & Course', label: 'Session End Date', value: '22-07-2021' },
+        { section: 'University & Course', label: 'Alt Start (1 yr post-12th)', value: '10-05-2017' },
         { section: 'University & Course', label: 'Year of Passing', value: '2021' },
         { section: 'University & Course', label: 'Completed In', value: '2020-21(Even Sem)' },
         { section: 'Identifiers & Result', label: 'University Roll No', value: '12000117048' },
@@ -2330,6 +2358,8 @@
         { section: '4th Year (2020-21)', label: '7th Sem SGPA', value: '9.81 (Credits: 27)' },
         { section: '4th Year (2020-21)', label: '8th Sem SGPA', value: '9.48 (Credits: 21)' },
         { section: '4th Year (2020-21)', label: '4th Year YGPA', value: '9.67' },
+        { section: 'Final Degree', label: 'Session Start Date', value: '22-07-2017' },
+        { section: 'Final Degree', label: 'Session End Date', value: '22-07-2021' },
         { section: 'Final Degree', label: 'Final DGPA', value: '7.99' },
         { section: 'Final Degree', label: 'Total Credits', value: '211' },
         { section: 'Final Degree', label: 'Total Credit Points', value: '1617' }
@@ -2543,8 +2573,7 @@
     certDetailModal = new bootstrap.Modal(document.getElementById('certDetailModal'));
     saveCertModal = new bootstrap.Modal(document.getElementById('saveCertModal'));
     document.getElementById('docDetailModal').addEventListener('hidden.bs.modal', () => {
-      document.getElementById('ddPreviewFrame').src = 'about:blank';
-      document.getElementById('ddPreviewWrap').classList.add('d-none');
+      resetDocPreviewPanel();
     });
 
     if (!IS_GAS) {
@@ -2692,6 +2721,12 @@
     activeKey = "";
     revealedLinks = {};
     revealedDocs = {};
+    Object.values(docPreviewCache).forEach(entry => {
+      if (entry && entry.blobUrl) {
+        try { URL.revokeObjectURL(entry.blobUrl); } catch (e) {}
+      }
+    });
+    docPreviewCache = {};
     showAllLinkPreviews = false;
     IS_GAS = HAS_NATIVE_GAS || Boolean(GAS_API_URL);
     if (IS_GAS) document.getElementById('demoBadge').classList.add('d-none');
@@ -3747,10 +3782,28 @@
     return { ico: 'bi-file-earmark-text-fill', color: '#818cf8', ext: 'FILE', tone: 'linear-gradient(135deg, #4f46e5, #8b5cf6)' };
   }
 
+  function resetDocPreviewPanel() {
+    const wrap = document.getElementById('ddPreviewWrap');
+    const status = document.getElementById('ddPreviewStatus');
+    const pdfPages = document.getElementById('ddPdfPages');
+    const imgWrap = document.getElementById('ddPreviewImgWrap');
+    const img = document.getElementById('ddPreviewImg');
+    const txt = document.getElementById('ddPreviewText');
+    const frame = document.getElementById('ddPreviewFrame');
+    const openTab = document.getElementById('ddPreviewOpenTab');
+    if (!wrap) return;
+    wrap.classList.add('d-none');
+    status.classList.add('d-none'); status.innerHTML = '';
+    pdfPages.classList.add('d-none'); pdfPages.innerHTML = '';
+    imgWrap.classList.add('d-none'); img.src = '';
+    txt.classList.add('d-none'); txt.textContent = '';
+    frame.classList.add('d-none'); frame.src = 'about:blank';
+    openTab.classList.add('d-none'); openTab.href = '#';
+  }
+
   function openDocDetailModal(idx) {
     activePopupDocIdx = idx;
-    document.getElementById('ddPreviewWrap').classList.add('d-none');
-    document.getElementById('ddPreviewFrame').src = 'about:blank';
+    resetDocPreviewPanel();
     document.getElementById('ddEditPanel').classList.add('d-none');
     renderDocDetailModal();
     docDetailModal.show();
@@ -3797,7 +3850,7 @@
     } else {
       folderBtn.classList.add('d-none');
     }
-    document.getElementById('ddPreviewBtn').style.display = (doc.fileId && !String(doc.fileId).startsWith('demo')) ? 'inline-flex' : 'none';
+    document.getElementById('ddPreviewBtn').style.display = 'inline-flex';
   }
 
   function togglePopupDocLink() {
@@ -3806,19 +3859,172 @@
     renderDocDetailModal();
   }
 
-  function togglePopupDocPreview() {
+  function base64ToUint8Array(b64) {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
+
+  async function renderPdfBytesToContainer(uint8Bytes, container, metaEl) {
+    const pdf = await pdfjsLib.getDocument({ data: uint8Bytes }).promise;
+    metaEl.innerHTML = `<i class="bi bi-file-earmark-pdf-fill me-1 text-danger"></i>PDF Preview · ${pdf.numPages} page${pdf.numPages > 1 ? 's' : ''}`;
+    container.innerHTML = '';
+    container.classList.remove('d-none');
+    const maxW = Math.min((container.clientWidth || 640) - 20, 740);
+    for (let p = 1; p <= pdf.numPages; p++) {
+      const page = await pdf.getPage(p);
+      const baseVp = page.getViewport({ scale: 1 });
+      const scale = Math.max(1.1, Math.min(2.2, maxW / baseVp.width));
+      const viewport = page.getViewport({ scale });
+      const canvas = document.createElement('canvas');
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      canvas.style.maxWidth = '100%';
+      canvas.style.height = 'auto';
+      canvas.style.borderRadius = '8px';
+      canvas.style.boxShadow = '0 4px 16px rgba(0,0,0,0.35)';
+      const ctx = canvas.getContext('2d');
+      await page.render({ canvasContext: ctx, viewport }).promise;
+      container.appendChild(canvas);
+    }
+  }
+
+  async function renderDocPreviewPayload(doc, payload) {
+    const status = document.getElementById('ddPreviewStatus');
+    const pdfPages = document.getElementById('ddPdfPages');
+    const imgWrap = document.getElementById('ddPreviewImgWrap');
+    const img = document.getElementById('ddPreviewImg');
+    const txt = document.getElementById('ddPreviewText');
+    const frame = document.getElementById('ddPreviewFrame');
+    const metaEl = document.getElementById('ddPreviewMeta');
+    const openTab = document.getElementById('ddPreviewOpenTab');
+
+    status.classList.add('d-none');
+    const mime = String(payload.mimeType || '').toLowerCase();
+    const isPdf = mime.includes('pdf') || /\.pdf$/i.test(doc.fileName || '');
+
+    if (payload.blobUrl) {
+      openTab.href = payload.blobUrl;
+      openTab.classList.remove('d-none');
+    }
+
+    if (isPdf && payload.bytes && typeof pdfjsLib !== 'undefined') {
+      try {
+        status.classList.remove('d-none');
+        status.innerHTML = '<div class="spinner-border spinner-border-sm text-primary me-2"></div>Rendering PDF pages...';
+        await renderPdfBytesToContainer(payload.bytes.slice(), pdfPages, metaEl);
+        status.classList.add('d-none');
+        return;
+      } catch (pdfErr) {
+        pdfPages.classList.add('d-none');
+      }
+    }
+
+    if (isPdf && payload.blobUrl) {
+      metaEl.innerHTML = `<i class="bi bi-file-earmark-pdf-fill me-1 text-danger"></i>PDF Preview`;
+      frame.src = payload.blobUrl;
+      frame.classList.remove('d-none');
+      return;
+    }
+
+    if (mime.startsWith('image/') && payload.blobUrl) {
+      metaEl.innerHTML = `<i class="bi bi-file-earmark-image me-1 text-info"></i>Image Preview`;
+      img.src = payload.blobUrl;
+      imgWrap.classList.remove('d-none');
+      return;
+    }
+
+    if ((mime.startsWith('text/') || mime.includes('json') || mime.includes('csv') || /\.(txt|csv|json|md|log)$/i.test(doc.fileName || '')) && payload.bytes) {
+      metaEl.innerHTML = `<i class="bi bi-file-earmark-text me-1 text-success"></i>Text Preview`;
+      txt.textContent = new TextDecoder().decode(payload.bytes).slice(0, 50000);
+      txt.classList.remove('d-none');
+      return;
+    }
+
+    if (doc.fileId && !String(doc.fileId).startsWith('demo')) {
+      metaEl.innerHTML = `<i class="bi bi-google me-1 text-primary"></i>Drive Preview`;
+      frame.src = `https://drive.google.com/file/d/${encodeURIComponent(doc.fileId)}/preview`;
+      frame.classList.remove('d-none');
+      return;
+    }
+
+    status.classList.remove('d-none');
+    status.innerHTML = 'Inline preview is not supported for this file type. Use <b>View</b> or <b>Download</b> below.';
+  }
+
+  function togglePopupDocPreview(forceState) {
+    const doc = documentRecords[activePopupDocIdx];
+    if (!doc) return;
+    const wrap = document.getElementById('ddPreviewWrap');
+    const opening = typeof forceState === 'boolean' ? forceState : wrap.classList.contains('d-none');
+    if (!opening) {
+      resetDocPreviewPanel();
+      return;
+    }
+
+    resetDocPreviewPanel();
+    wrap.classList.remove('d-none');
+    const status = document.getElementById('ddPreviewStatus');
+    const metaEl = document.getElementById('ddPreviewMeta');
+    metaEl.innerHTML = `<i class="bi bi-file-earmark-richtext me-1 text-primary"></i>${escapeHtml(doc.fileName || 'Preview')}`;
+
+    if (doc.localBlobUrl) {
+      status.classList.remove('d-none');
+      status.innerHTML = '<div class="spinner-border spinner-border-sm text-primary me-2"></div>Loading local preview...';
+      fetch(doc.localBlobUrl).then(r => r.arrayBuffer()).then(buf => {
+        renderDocPreviewPayload(doc, {
+          mimeType: doc.localMimeType || '',
+          bytes: new Uint8Array(buf),
+          blobUrl: doc.localBlobUrl
+        });
+      }).catch(() => {
+        status.innerHTML = 'Could not load local preview.';
+      });
+      return;
+    }
+
+    if (!IS_GAS || String(doc.fileId || '').startsWith('demo')) {
+      status.classList.remove('d-none');
+      status.innerHTML = `<div class="py-2"><i class="bi bi-file-earmark-pdf fs-2 text-primary d-block mb-2"></i><div class="fw-semibold text-main mb-1">${escapeHtml(doc.fileName || 'Sample Document')}</div><div>Sample Demo Record — upload any local PDF here or connect your live Google Sheet vault to preview actual PDF pages inline.</div></div>`;
+      return;
+    }
+
+    if (docPreviewCache[doc.fileId]) {
+      renderDocPreviewPayload(doc, docPreviewCache[doc.fileId]);
+      return;
+    }
+
+    status.classList.remove('d-none');
+    status.innerHTML = '<div class="spinner-border spinner-border-sm text-primary me-2"></div>Loading PDF from Google Drive...';
+    const currentIdx = activePopupDocIdx;
+    google.script.run.withSuccessHandler(res => {
+      if (activePopupDocIdx !== currentIdx || document.getElementById('ddPreviewWrap').classList.contains('d-none')) return;
+      if (res && res.success && res.base64) {
+        const bytes = base64ToUint8Array(res.base64);
+        const blob = new Blob([bytes], { type: res.mimeType || 'application/pdf' });
+        const blobUrl = URL.createObjectURL(blob);
+        const entry = { mimeType: res.mimeType, bytes, blobUrl };
+        docPreviewCache[doc.fileId] = entry;
+        renderDocPreviewPayload(doc, entry);
+      } else {
+        status.classList.remove('d-none');
+        status.innerHTML = `${escapeHtml((res && res.error) || 'Could not load inline preview.')}<div class="mt-2"><button class="btn-card-act text-primary" onclick="loadDriveIframeFallback()"><i class="bi bi-google me-1"></i>Try Google Drive Embed</button></div>`;
+      }
+    }).withFailureHandler(err => {
+      if (activePopupDocIdx !== currentIdx) return;
+      status.classList.remove('d-none');
+      status.innerHTML = `${escapeHtml((err && err.message) || 'Preview fetch failed.')}<div class="mt-2"><button class="btn-card-act text-primary" onclick="loadDriveIframeFallback()"><i class="bi bi-google me-1"></i>Try Google Drive Embed</button></div>`;
+    }).getDocumentPreview(doc.fileId, activeKey);
+  }
+
+  function loadDriveIframeFallback() {
     const doc = documentRecords[activePopupDocIdx];
     if (!doc || !doc.fileId) return;
-    const wrap = document.getElementById('ddPreviewWrap');
+    document.getElementById('ddPreviewStatus').classList.add('d-none');
     const frame = document.getElementById('ddPreviewFrame');
-    const opening = wrap.classList.contains('d-none');
-    if (opening) {
-      frame.src = `https://drive.google.com/file/d/${encodeURIComponent(doc.fileId)}/preview`;
-      wrap.classList.remove('d-none');
-    } else {
-      frame.src = 'about:blank';
-      wrap.classList.add('d-none');
-    }
+    frame.src = `https://drive.google.com/file/d/${encodeURIComponent(doc.fileId)}/preview`;
+    frame.classList.remove('d-none');
   }
 
   function togglePopupDocPin() {
@@ -3895,7 +4101,16 @@
     const cat = document.getElementById('docCategoryInput').value.trim() || 'General';
 
     if (!IS_GAS) {
-      files.forEach(f => documentRecords.unshift({ rowIndex: Date.now() + Math.random(), fileId: 'demo_' + Date.now(), fileName: f.name, category: cat, uploadDate: 'Today', rawDate: Date.now(), viewUrl: '#', downloadUrl: '#', folderUrl: '#', matchedContent: false }));
+      files.forEach(f => {
+        const localBlobUrl = URL.createObjectURL(f);
+        documentRecords.unshift({
+          rowIndex: Date.now() + Math.random(),
+          fileId: 'demo_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          fileName: f.name, category: cat, uploadDate: 'Today', rawDate: Date.now(),
+          viewUrl: localBlobUrl, downloadUrl: localBlobUrl, folderUrl: '#',
+          matchedContent: false, localBlobUrl, localMimeType: f.type
+        });
+      });
       bootstrap.Modal.getInstance(document.getElementById('uploadDocModal')).hide();
       renderDocsFeed(); updateSidebarCounts(); showToast(`Uploaded ${files.length} document(s)!`);
       return;
