@@ -1305,6 +1305,10 @@
         <span><i class="bi bi-credit-card-2-front-fill me-2"></i>Banks</span>
         <span class="side-count" id="cntBanks">0</span>
       </button>
+      <button class="side-nav-btn" id="sideNavCerts" onclick="navigateTab('certs')">
+        <span><i class="bi bi-award-fill me-2"></i>Certs &amp; Forms</span>
+        <span class="side-count" id="cntCerts">0</span>
+      </button>
     </div>
 
     <div class="sidebar-footer">
@@ -1430,7 +1434,7 @@
           <div class="d-flex flex-wrap gap-2">
             <button class="btn-card-act" onclick="navigateTab('links'); openAddLinkModal()"><i class="bi bi-link-45deg text-primary"></i> New Link</button>
             <button class="btn-card-act" onclick="navigateTab('emails'); openAddEmailModal()"><i class="bi bi-envelope-plus text-info"></i> New Email</button>
-            <button class="btn-card-act" onclick="navigateTab('docs'); new bootstrap.Modal(document.getElementById('uploadDocModal')).show()"><i class="bi bi-file-earmark-arrow-up text-warning"></i> Upload Docs</button>
+            <button class="btn-card-act" onclick="navigateTab('docs'); openUploadDocModal()"><i class="bi bi-file-earmark-arrow-up text-warning"></i> Upload Docs</button>
             <button class="btn-card-act" onclick="navigateTab('photos'); new bootstrap.Modal(document.getElementById('uploadPhotoModal')).show()"><i class="bi bi-camera text-success"></i> Upload Photo</button>
             <button class="btn-card-act" onclick="navigateTab('banks'); openAddBankModal()"><i class="bi bi-bank text-danger"></i> New Bank</button>
           </div>
@@ -1489,6 +1493,14 @@
           <div class="text-center text-muted py-5"><div class="spinner-border spinner-border-sm text-primary me-2"></div>Loading bank accounts...</div>
         </div>
       </section>
+
+      <!-- TAB 6: CERTIFICATES & FORM DETAILS -->
+      <section id="certsSection" style="display:none;">
+        <div class="cat-scroller" id="certsCatScroller"></div>
+        <div id="certsResultContainer">
+          <div class="text-center text-muted py-5"><div class="spinner-border spinner-border-sm text-primary me-2"></div>Loading certificate details...</div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -1515,6 +1527,9 @@
     </button>
     <button class="dock-tab" id="btnNavBanks" onclick="navigateTab('banks')">
       <i class="bi bi-credit-card"></i><span>Banks</span>
+    </button>
+    <button class="dock-tab" id="btnNavCerts" onclick="navigateTab('certs')">
+      <i class="bi bi-award"></i><span>Certs</span>
     </button>
   </nav>
 
@@ -1583,6 +1598,170 @@
         <div class="d-flex gap-1">
           <button class="btn-card-act" onclick="editPopupLink()"><i class="bi bi-pencil-square"></i> Edit</button>
           <button class="btn-card-act danger" onclick="deletePopupLink()"><i class="bi bi-trash"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CERTIFICATE DETAIL POPUP MODAL (BY HEADING + 1-CLICK COPY) -->
+<div class="modal fade" id="certDetailModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+    <div class="modal-content p-3">
+      <div class="modal-header border-0 pb-2">
+        <div class="d-flex align-items-center gap-3 min-w-0">
+          <div id="cdIconBox" class="tile-icon-box" style="width:46px; height:46px; border-radius:13px;"></div>
+          <div class="min-w-0">
+            <h6 class="modal-title fw-bold text-truncate mb-0" id="cdTitle">Certificate Details</h6>
+            <div class="d-flex align-items-center flex-wrap gap-2 mt-1">
+              <span class="badge-tag" id="cdCategory">Cert</span>
+              <span class="badge bg-primary-subtle text-primary" id="cdSummary" style="font-size:0.7rem;"></span>
+            </div>
+            <div class="text-muted text-truncate mt-1" id="cdInstitution" style="font-size:0.74rem;"></div>
+          </div>
+        </div>
+        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+          <button class="btn-card-act star" id="cdPinBtn" onclick="togglePopupCertPin()" title="Pin favorite"><i class="bi bi-star"></i></button>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+      </div>
+
+      <div class="modal-body pt-2">
+        <div id="cdNotesBox" class="alert alert-secondary py-2 px-3 small mb-3 d-none" style="border-radius:12px; font-size:0.76rem;"></div>
+        <div id="cdSectionsBody" class="d-flex flex-column gap-3"></div>
+      </div>
+
+      <div class="modal-footer border-0 pt-2 justify-content-between flex-wrap gap-2">
+        <button class="btn-nexus btn-sm d-inline-flex align-items-center gap-1" onclick="copyAllCertFields()" style="padding:6px 14px; font-size:0.8rem;">
+          <i class="bi bi-clipboard-check"></i> Copy All Fields
+        </button>
+        <div class="d-flex gap-1">
+          <button class="btn-card-act" onclick="editPopupCert()"><i class="bi bi-pencil-square"></i> Edit</button>
+          <button class="btn-card-act danger" onclick="deletePopupCert()"><i class="bi bi-trash"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD / EDIT CERTIFICATE MODAL -->
+<div class="modal fade" id="saveCertModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+    <div class="modal-content p-3">
+      <div class="modal-header border-0 pb-1">
+        <h6 class="modal-title fw-bold"><i class="bi bi-award me-2 text-primary"></i>Save Certificate / Form Data</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="certEditRow" value="">
+        <div class="row g-2 mb-2">
+          <div class="col-sm-7">
+            <label class="form-label mb-1">Heading / Title</label>
+            <input type="text" id="certTitle" class="form-control form-control-sm" placeholder="e.g. Graduation Degree, PAN Card, Passport">
+          </div>
+          <div class="col-sm-5">
+            <label class="form-label mb-1">Category</label>
+            <input type="text" id="certCategory" class="form-control form-control-sm" placeholder="10th, 12th, B.Tech Degree, IDs">
+          </div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-sm-7">
+            <label class="form-label mb-1">Board / University / Authority</label>
+            <input type="text" id="certInstitution" class="form-control form-control-sm" placeholder="e.g. MAKAUT, BSEB, Govt of India">
+          </div>
+          <div class="col-sm-5">
+            <label class="form-label mb-1">Summary Badge</label>
+            <input type="text" id="certSummary" class="form-control form-control-sm" placeholder="e.g. DGPA 7.99 or 64.00%">
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label mb-1">Notes (Optional)</label>
+          <input type="text" id="certNotes" class="form-control form-control-sm" placeholder="Any extra remarks for filling forms">
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <label class="form-label m-0">Extracted Fields (Grouped by Section Heading)</label>
+          <button type="button" class="btn-card-act" onclick="addCertFieldRow()"><i class="bi bi-plus-lg"></i> Add Field</button>
+        </div>
+        <div id="certFieldsEditor" class="d-flex flex-column gap-2 mb-2"></div>
+        <div id="certMsg" class="small mb-2"></div>
+      </div>
+      <div class="modal-footer border-0 pt-1">
+        <button id="saveCertBtn" class="btn-nexus w-100 py-2 btn-sm" onclick="saveCertAction()">Save Certificate Details</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DOCUMENT DETAIL POPUP MODAL -->
+<div class="modal fade" id="docDetailModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content p-3">
+      <div class="modal-header border-0 pb-2">
+        <div class="d-flex align-items-center gap-3 min-w-0">
+          <div id="ddIconBox" class="tile-icon-box" style="width:46px; height:46px; border-radius:13px;"></div>
+          <div class="min-w-0">
+            <h6 class="modal-title fw-bold text-truncate mb-0" id="ddTitle">Document Details</h6>
+            <div class="d-flex align-items-center flex-wrap gap-2 mt-1">
+              <span class="badge-tag" id="ddCategory">General</span>
+              <span class="text-muted" id="ddDate" style="font-size:0.72rem;"></span>
+              <span class="badge bg-success-subtle text-success d-none" id="ddOcrBadge" style="font-size:0.68rem;"><i class="bi bi-search me-1"></i>OCR Matched</span>
+            </div>
+          </div>
+        </div>
+        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+          <button class="btn-card-act star" id="ddPinBtn" onclick="togglePopupDocPin()" title="Pin favorite"><i class="bi bi-star"></i></button>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+      </div>
+
+      <div class="modal-body pt-2">
+        <div class="info-bar mb-2">
+          <span id="ddUrlText" class="small font-mono text-truncate text-muted"><i class="bi bi-lock-fill me-1"></i>Drive link hidden · ••••••••</span>
+          <div class="d-flex gap-1 flex-shrink-0">
+            <button id="ddToggleLinkBtn" class="btn-card-act" onclick="togglePopupDocLink()"><i class="bi bi-eye"></i> Show</button>
+            <button id="ddPreviewBtn" class="btn-card-act text-primary" onclick="togglePopupDocPreview()"><i class="bi bi-file-earmark-richtext"></i> Preview</button>
+          </div>
+        </div>
+
+        <!-- Inline Drive Preview Frame -->
+        <div id="ddPreviewWrap" class="d-none mb-2 rounded-3 overflow-hidden" style="border:1px solid var(--border-strong); background:var(--surface-elevated);">
+          <iframe id="ddPreviewFrame" src="about:blank" style="width:100%; height:360px; border:0;" allow="autoplay"></iframe>
+        </div>
+
+        <!-- Inline Rename / Move Folder Panel -->
+        <div id="ddEditPanel" class="d-none p-3 rounded-3 mb-2" style="background:var(--surface-elevated); border:1px solid var(--border-strong);">
+          <div class="small fw-bold mb-2"><i class="bi bi-pencil-square text-primary me-1"></i>Rename / Move Folder</div>
+          <div class="row g-2">
+            <div class="col-sm-7">
+              <label class="form-label mb-1">File Name</label>
+              <input type="text" id="ddEditName" class="form-control form-control-sm">
+            </div>
+            <div class="col-sm-5">
+              <label class="form-label mb-1">Folder / Category</label>
+              <input type="text" id="ddEditCat" class="form-control form-control-sm">
+            </div>
+          </div>
+          <div class="d-flex justify-content-end gap-2 mt-2">
+            <button class="btn-card-act" onclick="togglePopupDocEdit(false)">Cancel</button>
+            <button class="btn-nexus btn-sm" id="ddSaveEditBtn" onclick="savePopupDocEdit()" style="padding:4px 12px; font-size:0.76rem;">Save Changes</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer border-0 pt-1 justify-content-between flex-wrap gap-2">
+        <div class="d-flex flex-wrap gap-1">
+          <a id="ddViewBtn" href="#" target="_blank" rel="noopener" class="btn-nexus btn-sm text-decoration-none d-inline-flex align-items-center gap-1" style="padding:6px 14px; font-size:0.8rem;">
+            <i class="bi bi-box-arrow-up-right"></i> View
+          </a>
+          <a id="ddDownloadBtn" href="#" target="_blank" rel="noopener" class="btn-card-act text-success"><i class="bi bi-download"></i> Download</a>
+          <a id="ddFolderBtn" href="#" target="_blank" rel="noopener" class="btn-card-act"><i class="bi bi-folder2-open"></i> Folder</a>
+          <button class="btn-card-act" onclick="copyPopupDocUrl(this)"><i class="bi bi-copy"></i> Copy</button>
+          <button class="btn-card-act" onclick="openPopupDocQR()" title="QR Code"><i class="bi bi-qr-code"></i></button>
+        </div>
+        <div class="d-flex gap-1">
+          <button class="btn-card-act" onclick="togglePopupDocEdit()"><i class="bi bi-pencil-square"></i> Edit</button>
+          <button class="btn-card-act danger" onclick="deletePopupDoc()"><i class="bi bi-trash"></i></button>
         </div>
       </div>
     </div>
@@ -1967,17 +2146,21 @@
   let photoRecords = [];
   let documentRecords = [];
   let bankRecords = [];
-  let loadedTabs = { links: false, emails: false, docs: false, photos: false, banks: false };
+  let certRecords = [];
+  let loadedTabs = { links: false, emails: false, docs: false, photos: false, banks: false, certs: false };
 
-  let noteHistoryModal, loginAuditModal, commandPaletteModal, qrShareModal, photoPreviewModal, linkDetailModal;
+  let noteHistoryModal, loginAuditModal, commandPaletteModal, qrShareModal, photoPreviewModal, linkDetailModal, docDetailModal, certDetailModal, saveCertModal;
   let loginAuditData = null;
   let currentTab = 'links';
-  let activeTabCategory = { links: 'All', emails: 'All', docs: 'All', photos: 'All', banks: 'All' };
+  let activeTabCategory = { links: 'All', emails: 'All', docs: 'All', photos: 'All', banks: 'All', certs: 'All' };
   let currentSort = 'newest';
   let isGrouped = false;
-  let tabViewModes = { links: 'icons', emails: 'grid', docs: 'grid', photos: 'grid', banks: 'grid' };
+  let tabViewModes = { links: 'icons', emails: 'grid', docs: 'icons', photos: 'grid', banks: 'grid', certs: 'icons' };
   let viewMode = 'icons'; // 'icons' | 'grid' | 'list'
   let activePopupLinkIdx = -1;
+  let activePopupDocIdx = -1;
+  let activePopupCertIdx = -1;
+  let revealedDocs = {};
   let onlyPinned = false;
   let collapsedGroups = {};
   let searchDebounceTimer = null;
@@ -2017,6 +2200,336 @@
     ]
   };
 
+  const DEFAULT_CERTIFICATES = [
+    {
+      rowIndex: 2, title: 'Personal & Identity Summary', category: 'Personal',
+      institution: 'Common Form Details', summary: 'DOB 26-12-1999',
+      notes: 'Common details across 10th, 12th, and B.Tech certificates.',
+      fields: [
+        { section: 'Candidate Identity', label: 'Full Name', value: 'SAURAV PATEL' },
+        { section: 'Candidate Identity', label: "Father's Name", value: 'SATYAWAN KUMAR' },
+        { section: 'Candidate Identity', label: "Mother's Name", value: 'ARTI SINHA' },
+        { section: 'Candidate Identity', label: 'Date of Birth', value: '26-12-1999' },
+        { section: 'Candidate Identity', label: 'DOB (Words)', value: '26TH DECEMBER, 1999' },
+        { section: 'Candidate Identity', label: 'Gender', value: 'MALE' },
+        { section: 'Candidate Identity', label: 'Category', value: 'BC-II' },
+        { section: 'Candidate Identity', label: 'Nationality', value: 'INDIAN' },
+        { section: 'Candidate Identity', label: 'Religion', value: 'HINDUISM' }
+      ]
+    },
+    {
+      rowIndex: 3, title: 'Class 10th — Secondary (2014)', category: '10th',
+      institution: 'BIHAR SCHOOL EXAMINATION BOARD, PATNA', summary: '303/500 · 60.60%',
+      notes: 'Aggregate 303/500 (1st Division). English 49/100 is non-aggregate compulsory paper.',
+      fields: [
+        { section: 'Board & School', label: 'Board', value: 'BIHAR SCHOOL EXAMINATION BOARD, PATNA' },
+        { section: 'Board & School', label: 'School Name', value: 'L K HIGH SCHOOL SABNIMA PATNA' },
+        { section: 'Board & School', label: 'Exam Centre', value: 'GOVT HIGH SCHOOL, RAJENDRA NAGAR PATNA' },
+        { section: 'Board & School', label: 'Candidate Type', value: 'REGULAR' },
+        { section: 'Roll & Registration', label: 'Registration No', value: '71208-41710-13' },
+        { section: 'Roll & Registration', label: 'Registration Year', value: '2013' },
+        { section: 'Roll & Registration', label: 'Roll Code', value: '71208' },
+        { section: 'Roll & Registration', label: 'Roll No', value: '1400121' },
+        { section: 'Roll & Registration', label: 'Exam Start Date', value: '06/03/2014' },
+        { section: 'Roll & Registration', label: 'Exam Sitting', value: 'SECOND' },
+        { section: 'Result & Percentage', label: 'Division', value: '1ST DIVISION' },
+        { section: 'Result & Percentage', label: 'Aggregate Marks', value: '303 / 500' },
+        { section: 'Result & Percentage', label: 'Percentage', value: '60.60%' },
+        { section: 'Result & Percentage', label: 'Result / Provisional Date', value: '5th June, 2014' },
+        { section: 'Result & Percentage', label: 'Original Cert Date', value: '27-08-2014' },
+        { section: 'Subject Marks', label: 'M.I.L. Hindi', value: '063 / 100' },
+        { section: 'Subject Marks', label: 'S.I.L. Sanskrit', value: '062 / 100' },
+        { section: 'Subject Marks', label: 'Mathematics', value: '049 / 100' },
+        { section: 'Subject Marks', label: 'Science', value: '064 / 100 (Th: 045, Int: 019)' },
+        { section: 'Subject Marks', label: 'Social Science', value: '065 / 100 (Th: 046, Lit: 010, Proj: 009)' },
+        { section: 'Subject Marks', label: 'English (Addl)', value: '049 / 100' },
+        { section: 'Certificate Serial Nos', label: 'Registration Card Sl. No', value: '70956421' },
+        { section: 'Certificate Serial Nos', label: 'Admit Card Sl. No', value: '7047210' },
+        { section: 'Certificate Serial Nos', label: 'Marksheet Sl. No', value: '0755057' },
+        { section: 'Certificate Serial Nos', label: 'Provisional P.C. No', value: '0559991' },
+        { section: 'Certificate Serial Nos', label: 'Original Cert Sl. No', value: '14 AC 0562557' },
+        { section: 'Certificate Serial Nos', label: 'Original Cert Ref', value: '07-0562557' },
+        { section: 'Certificate Serial Nos', label: 'School Ref Code', value: '711200516081-711' }
+      ]
+    },
+    {
+      rowIndex: 4, title: 'Class 12th — Intermediate Science (2016)', category: '12th',
+      institution: 'BIHAR SCHOOL EXAMINATION BOARD, PATNA', summary: '320/500 · 64.00%',
+      notes: 'Intermediate Science (2014–16), R.L.S.Y. College, Bakhtiarpur, Patna.',
+      fields: [
+        { section: 'Board & College', label: 'Board', value: 'BIHAR SCHOOL EXAMINATION BOARD, PATNA' },
+        { section: 'Board & College', label: 'Stream / Faculty', value: 'SCIENCE' },
+        { section: 'Board & College', label: 'College Name', value: 'R.L.S.Y. COLLEGE, BAKHTIARPUR, PATNA' },
+        { section: 'Board & College', label: 'Exam Centre', value: 'B.N. COLLEGIATE SCHOOL, PATNA' },
+        { section: 'Board & College', label: 'Session', value: '2014-16' },
+        { section: 'Roll & Registration', label: 'Enlistment / Reg No', value: '17005-R-1103/14' },
+        { section: 'Roll & Registration', label: 'Roll Code', value: '17005' },
+        { section: 'Roll & Registration', label: 'Roll No', value: '10583' },
+        { section: 'Roll & Registration', label: 'Exam Start Date', value: '24/02/2016' },
+        { section: 'Result & Percentage', label: 'Division', value: '1ST DIVISION' },
+        { section: 'Result & Percentage', label: 'Aggregate Marks', value: '320 / 500' },
+        { section: 'Result & Percentage', label: 'Percentage', value: '64.00%' },
+        { section: 'Result & Percentage', label: 'Marksheet / Prov Date', value: '10-05-2016' },
+        { section: 'Result & Percentage', label: 'Original Cert Date', value: '30-11-2016' },
+        { section: 'Subject Marks', label: 'R.B. Non-Hindi', value: '031 / 050' },
+        { section: 'Subject Marks', label: 'Alternative English', value: '034 / 050' },
+        { section: 'Subject Marks', label: 'Hindi + Alt. Eng Total', value: '065 / 100' },
+        { section: 'Subject Marks', label: 'English', value: '065 / 100' },
+        { section: 'Subject Marks', label: 'Physics', value: '070 / 100 (Th: 043, Pr: 027)' },
+        { section: 'Subject Marks', label: 'Chemistry', value: '053 / 100 (Th: 024, Pr: 029)' },
+        { section: 'Subject Marks', label: 'Mathematics', value: '067 / 100' },
+        { section: 'Certificate Serial Nos', label: 'Enlistment Sl. No', value: '10167168' },
+        { section: 'Certificate Serial Nos', label: 'Admit Card Sl. No', value: '1185799' },
+        { section: 'Certificate Serial Nos', label: 'Marksheet M.S. No', value: 'S086672' },
+        { section: 'Certificate Serial Nos', label: 'Provisional P.C. No', value: 'S060858' },
+        { section: 'Certificate Serial Nos', label: 'Migration M.C. No', value: 'S060858' },
+        { section: 'Certificate Serial Nos', label: 'Original Cert Sl. No', value: '16 SS 0108410' },
+        { section: 'Certificate Serial Nos', label: 'Original Cert Ref', value: '0108591' },
+        { section: 'Certificate Serial Nos', label: 'College Ref Code', value: '171162206062-171' }
+      ]
+    },
+    {
+      rowIndex: 5, title: 'B.Tech (CSE) — Degree & Provisional (2021)', category: 'B.Tech Degree',
+      institution: 'MAKAUT, West Bengal · Dr. B. C. Roy Engineering College', summary: 'DGPA 7.99 · Pass',
+      notes: 'Completed in 2020-21 (Even Sem). No Class/Percentage is awarded by MAKAUT.',
+      fields: [
+        { section: 'University & Course', label: 'University', value: 'MAULANA ABUL KALAM AZAD UNIVERSITY OF TECHNOLOGY, WEST BENGAL' },
+        { section: 'University & Course', label: 'Former University Name', value: 'West Bengal University of Technology' },
+        { section: 'University & Course', label: 'College', value: 'DR. B. C. ROY ENGINEERING COLLEGE, DURGAPUR (120)' },
+        { section: 'University & Course', label: 'Degree', value: 'Bachelor of Technology' },
+        { section: 'University & Course', label: 'Branch / Stream', value: 'Computer Science & Engineering' },
+        { section: 'University & Course', label: 'Session / Batch', value: '2017-2021' },
+        { section: 'University & Course', label: 'Year of Passing', value: '2021' },
+        { section: 'University & Course', label: 'Completed In', value: '2020-21(Even Sem)' },
+        { section: 'Identifiers & Result', label: 'University Roll No', value: '12000117048' },
+        { section: 'Identifiers & Result', label: 'College Roll No', value: '1703062' },
+        { section: 'Identifiers & Result', label: 'Registration No', value: '171200110091 OF 2017-2018' },
+        { section: 'Identifiers & Result', label: 'Final DGPA', value: '7.99' },
+        { section: 'Identifiers & Result', label: 'Result Status', value: 'P' },
+        { section: 'Identifiers & Result', label: 'MAR Score', value: '146 (Min 75 · Qualified)' },
+        { section: 'Certificate Numbers & Dates', label: 'Degree Document No', value: '2021/001/0021099' },
+        { section: 'Certificate Numbers & Dates', label: 'Degree Issue Date', value: '22nd July 2021' },
+        { section: 'Certificate Numbers & Dates', label: 'Provisional Date', value: '22-07-2021' },
+        { section: 'Certificate Numbers & Dates', label: 'Exam Cell Sign Date', value: '28/07/2021' }
+      ]
+    },
+    {
+      rowIndex: 6, title: 'B.Tech — All 8 Semesters Overview', category: 'B.Tech Degree',
+      institution: 'MAKAUT, WB (B.Tech CSE)', summary: 'DGPA 7.99 · 8 Sems',
+      notes: 'Quick SGPA & YGPA reference across all 4 years (212 Total Credits, 1617 Credit Points).',
+      fields: [
+        { section: '1st Year (2017-18)', label: '1st Sem SGPA', value: '6.22 (Credits: 27)' },
+        { section: '1st Year (2017-18)', label: '2nd Sem SGPA', value: '6.52 (Credits: 29)' },
+        { section: '1st Year (2017-18)', label: '1st Year YGPA', value: '6.38' },
+        { section: '2nd Year (2018-19)', label: '3rd Sem SGPA', value: '6.21 (Credits: 29)' },
+        { section: '2nd Year (2018-19)', label: '4th Sem SGPA', value: '7.08 (Credits: 26)' },
+        { section: '2nd Year (2018-19)', label: '2nd Year YGPA', value: '6.62' },
+        { section: '3rd Year (2019-20)', label: '5th Sem SGPA', value: '7.12 (Credits: 26)' },
+        { section: '3rd Year (2019-20)', label: '6th Sem SGPA', value: '9.5 (Credits: 26)' },
+        { section: '3rd Year (2019-20)', label: '3rd Year YGPA', value: '8.31' },
+        { section: '4th Year (2020-21)', label: '7th Sem SGPA', value: '9.81 (Credits: 27)' },
+        { section: '4th Year (2020-21)', label: '8th Sem SGPA', value: '9.48 (Credits: 21)' },
+        { section: '4th Year (2020-21)', label: '4th Year YGPA', value: '9.67' },
+        { section: 'Final Degree', label: 'Final DGPA', value: '7.99' },
+        { section: 'Final Degree', label: 'Total Credits', value: '212' },
+        { section: 'Final Degree', label: 'Total Credit Points', value: '1617' }
+      ]
+    },
+    {
+      rowIndex: 7, title: 'College NOC (No Dues Slip, 2021)', category: 'B.Tech Degree',
+      institution: 'Dr. B. C. Roy Engineering College, Durgapur', summary: 'Serial 039',
+      notes: 'Acknowledgement slip for No Dues form verification.',
+      fields: [
+        { section: 'NOC Details', label: 'NOC Deposit Serial No', value: 'BCREC / CSE / 2017-2021 / 039' },
+        { section: 'NOC Details', label: 'NOC Date', value: '27.07.2021' },
+        { section: 'NOC Details', label: 'College Roll No', value: '1703062' },
+        { section: 'NOC Details', label: 'University Roll No', value: '12000117048' },
+        { section: 'NOC Details', label: 'Department', value: 'CSE' },
+        { section: 'NOC Details', label: 'College Website', value: 'www.bcrec.ac.in' }
+      ]
+    },
+    {
+      rowIndex: 8, title: 'B.Tech — 1st Semester', category: 'Semesters',
+      institution: 'MAKAUT, WB · 1st Year Odd', summary: 'SGPA 6.22',
+      notes: '1st Sem Grade Card (27.00 Credits, 168.00 Credit Points).',
+      fields: [
+        { section: 'Summary', label: 'Document No', value: '1912010007' },
+        { section: 'Summary', label: 'Issue Date', value: '27TH FEBRUARY 2019' },
+        { section: 'Summary', label: 'SGPA (1st Sem)', value: '6.22' },
+        { section: 'Summary', label: 'Total Credits', value: '27.00' },
+        { section: 'Summary', label: 'Total Credit Points', value: '168.00' },
+        { section: 'Subjects & Grades', label: 'HU101 · English Lang & Tech Comm', value: 'B (7) · 2.0 Cr' },
+        { section: 'Subjects & Grades', label: 'PH101 · Physics-I', value: 'D (5) · 4.0 Cr' },
+        { section: 'Subjects & Grades', label: 'M101 · Mathematics-I', value: 'D (5) · 4.0 Cr' },
+        { section: 'Subjects & Grades', label: 'ME101 · Engineering Mechanics', value: 'B (7) · 4.0 Cr' },
+        { section: 'Subjects & Grades', label: 'ES101 · Basic Electrical & Electronics-I', value: 'D (5) · 4.0 Cr' },
+        { section: 'Subjects & Grades', label: 'PH191 · Physics-I Lab', value: 'B (7) · 2.0 Cr' },
+        { section: 'Subjects & Grades', label: 'ES191 · Basic Elec & Electronics-I Lab', value: 'C (6) · 2.0 Cr' },
+        { section: 'Subjects & Grades', label: 'ME192 · Workshop Practice', value: 'A (8) · 3.0 Cr' },
+        { section: 'Subjects & Grades', label: 'HU181 · Language Laboratory', value: 'B (7) · 1.0 Cr' },
+        { section: 'Subjects & Grades', label: 'XC181 · Extra Curricular (NSS/NCC/NSO)', value: 'E (9) · 1.0 Cr' }
+      ]
+    },
+    {
+      rowIndex: 9, title: 'B.Tech — 2nd Semester', category: 'Semesters',
+      institution: 'MAKAUT, WB · 1st Year Even', summary: 'SGPA 6.52 · YGPA 6.38',
+      notes: 'First Year Second Semester Examination of 2017-2018.',
+      fields: [
+        { section: 'Summary', label: 'Document No', value: 'U190329655' },
+        { section: 'Summary', label: 'Issue Date', value: '27TH FEBRUARY 2019' },
+        { section: 'Summary', label: 'SGPA (2nd Sem)', value: '6.52' },
+        { section: 'Summary', label: '1st Year YGPA', value: '6.38' },
+        { section: 'Summary', label: 'Result', value: 'P' },
+        { section: 'Summary', label: 'Total Credits', value: '29.00' },
+        { section: 'Summary', label: 'Total Credit Points', value: '189.00' },
+        { section: 'Subjects & Grades', label: 'CS201 · Basic Computation & Computer Prog', value: 'D (5) · 4.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CH201 · Chemistry-I', value: 'A (8) · 4.0 Cr' },
+        { section: 'Subjects & Grades', label: 'M201 · Mathematics-II', value: 'D (5) · 4.0 Cr' },
+        { section: 'Subjects & Grades', label: 'ME201 · Engg Thermodynamics & Fluid Mech', value: 'C (6) · 4.0 Cr' },
+        { section: 'Subjects & Grades', label: 'ES201 · Basic Electrical & Electronics-II', value: 'D (5) · 4.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS291 · Basic Computation Lab', value: 'B (7) · 2.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CH291 · Chemistry-I Lab', value: 'A (8) · 2.0 Cr' },
+        { section: 'Subjects & Grades', label: 'ES291 · Basic Elec & Electronics-II Lab', value: 'A (8) · 2.0 Cr' },
+        { section: 'Subjects & Grades', label: 'ME291 · Basic Engg Drawing & Comp Graphics', value: 'E (9) · 3.0 Cr' }
+      ]
+    },
+    {
+      rowIndex: 10, title: 'B.Tech — 3rd Semester', category: 'Semesters',
+      institution: 'MAKAUT, WB · 2nd Year Odd', summary: 'SGPA 6.21',
+      notes: 'Second Year First Semester Examination of 2018-2019.',
+      fields: [
+        { section: 'Summary', label: 'Document No', value: '1912030063' },
+        { section: 'Summary', label: 'Issue Date', value: '27TH FEBRUARY 2019' },
+        { section: 'Summary', label: 'SGPA (3rd Sem)', value: '6.21' },
+        { section: 'Summary', label: 'Total Credits', value: '29.00' },
+        { section: 'Summary', label: 'Total Credit Points', value: '180.00' },
+        { section: 'Summary', label: 'MAR Score', value: '76.0' },
+        { section: 'Subjects & Grades', label: 'HU301 · Values & Ethics in Profession', value: 'C (6) · 3.0 Cr' },
+        { section: 'Subjects & Grades', label: 'PH301 · Physics-II', value: 'D (5) · 4.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CH301 · Basic Env Engg & Elem Biology', value: 'C (6) · 3.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS301 · Analog & Digital Electronics', value: 'C (6) · 3.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS302 · Data Structure & Algorithm', value: 'C (6) · 4.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS303 · Computer Organization', value: 'D (5) · 4.0 Cr' },
+        { section: 'Subjects & Grades', label: 'PH391 · Physics-2 Lab', value: 'A (8) · 2.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS391 · Analog & Digital Electronics Lab', value: 'A (8) · 2.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS392 · Data Structure & Algorithm Lab', value: 'B (7) · 2.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS393 · Computer Organisation Lab', value: 'A (8) · 2.0 Cr' }
+      ]
+    },
+    {
+      rowIndex: 11, title: 'B.Tech — 4th Semester', category: 'Semesters',
+      institution: 'MAKAUT, WB · 2nd Year Even', summary: 'SGPA 7.08 · YGPA 6.62',
+      notes: 'Second Year Second Semester Examination of 2018-2019.',
+      fields: [
+        { section: 'Summary', label: 'Document No', value: '1912041106' },
+        { section: 'Summary', label: 'Issue Date', value: '31ST JULY 2019' },
+        { section: 'Summary', label: 'SGPA (4th Sem)', value: '7.08' },
+        { section: 'Summary', label: '2nd Year YGPA', value: '6.62' },
+        { section: 'Summary', label: 'Result', value: 'P' },
+        { section: 'Summary', label: 'Total Credits', value: '26.00' },
+        { section: 'Summary', label: 'Total Credit Points', value: '184.00' },
+        { section: 'Subjects & Grades', label: 'MCS401 · Numerical Methods', value: 'B (7) · 2.0 Cr' },
+        { section: 'Subjects & Grades', label: 'M401 · Mathematics - 3', value: 'C (6) · 4.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS401 · Communication Engg & Coding Theory', value: 'C (6) · 3.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS402 · Formal Language & Automata Theory', value: 'C (6) · 4.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS403 · Computer Architecture', value: 'B (7) · 4.0 Cr' },
+        { section: 'Subjects & Grades', label: 'HU481 · Tech Report Writing & Lang Lab', value: 'E (9) · 2.0 Cr' },
+        { section: 'Subjects & Grades', label: 'MCS491 · Numerical Methods Lab', value: 'A (8) · 1.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS491 · Comm Engg & Coding Theory Lab', value: 'A (8) · 2.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS492 · Software Tools Lab', value: 'A (8) · 2.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS493 · Computer Architecture Lab', value: 'E (9) · 2.0 Cr' }
+      ]
+    },
+    {
+      rowIndex: 12, title: 'B.Tech — 5th Semester', category: 'Semesters',
+      institution: 'MAKAUT, WB · 3rd Year Odd', summary: 'SGPA 7.12',
+      notes: 'Third Year First Semester Examination of 2019-2020.',
+      fields: [
+        { section: 'Summary', label: 'Document No', value: '2020/120/001/S5/0039/R' },
+        { section: 'Summary', label: 'Issue Date', value: '17TH MARCH 2020' },
+        { section: 'Summary', label: 'SGPA (5th Sem)', value: '7.12' },
+        { section: 'Summary', label: 'Total Credits', value: '26.00' },
+        { section: 'Summary', label: 'Total Credit Points', value: '185.00' },
+        { section: 'Subjects & Grades', label: 'HU501 · Economics for Engineers', value: 'C (6) · 3.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS501 · Design & Analysis of Algorithm', value: 'C (6) · 4.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS502 · Microprocessors & Microcontrollers', value: 'A (8) · 4.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS503 · Discrete Mathematics', value: 'B (7) · 3.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS504D · Object Oriented Programming', value: 'C (6) · 4.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS591 · Design & Analysis of Algo Lab', value: 'O (10) · 2.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS592 · Microprocessors Lab', value: 'A (8) · 2.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS593 · Programming Practices Using C++', value: 'A (8) · 2.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS594D · Object Oriented Programming Lab', value: 'B (7) · 2.0 Cr' }
+      ]
+    },
+    {
+      rowIndex: 13, title: 'B.Tech — 6th Semester', category: 'Semesters',
+      institution: 'MAKAUT, WB · 3rd Year Even', summary: 'SGPA 9.5 · YGPA 8.31',
+      notes: 'Third Year Second Semester Examination of 2019-20.',
+      fields: [
+        { section: 'Summary', label: 'Issue Date', value: '20-10-2020' },
+        { section: 'Summary', label: 'SGPA (6th Sem)', value: '9.5' },
+        { section: 'Summary', label: '3rd Year YGPA', value: '8.31' },
+        { section: 'Summary', label: 'Result', value: 'P' },
+        { section: 'Summary', label: 'Total Credits', value: '26' },
+        { section: 'Summary', label: 'Total Credit Points', value: '247' },
+        { section: 'Subjects & Grades', label: 'HU601 · Principles of Management', value: 'O (10) · 2.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS681 · Seminar', value: 'E (9) · 2.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS601 · Data Base Management System', value: 'E (9) · 3.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS602 · Computer Networks', value: 'O (10) · 3.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS603 · Operating System', value: 'O (10) · 3.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS604B · Computer Graphics', value: 'O (10) · 3.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS605A · Operation Research', value: 'E (9) · 4.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS691 · DBMS Lab', value: 'E (9) · 2.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS692 · Network Lab', value: 'E (9) · 2.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS693 · Operating System Lab', value: 'O (10) · 2.0 Cr' }
+      ]
+    },
+    {
+      rowIndex: 14, title: 'B.Tech — 7th Semester', category: 'Semesters',
+      institution: 'MAKAUT, WB · 4th Year Odd', summary: 'SGPA 9.81',
+      notes: 'Fourth Year First Semester Examination of 2020-21.',
+      fields: [
+        { section: 'Summary', label: 'Issue Date', value: '15-04-2021' },
+        { section: 'Summary', label: 'SGPA (7th Sem)', value: '9.81' },
+        { section: 'Summary', label: 'Result', value: 'P' },
+        { section: 'Summary', label: 'Total Credits', value: '27' },
+        { section: 'Summary', label: 'Total Credit Points', value: '265' },
+        { section: 'Subjects & Grades', label: 'CS701 · Software Engg', value: 'O (10) · 3.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS702 · Compiler Design', value: 'O (10) · 3.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS703C · Artificial Intelligence', value: 'O (10) · 3.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS704C · Data Warehousing & Data Mining', value: 'E (9) · 3.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS705A · Internet Technology', value: 'O (10) · 3.0 Cr' },
+        { section: 'Subjects & Grades', label: 'HU781 · Group Discussion', value: 'O (10) · 2.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS791 · Software Engg Lab', value: 'O (10) · 2.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS793C · Artificial Intelligence Lab', value: 'O (10) · 2.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS795A · Internet Technology Lab', value: 'O (10) · 2.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS792 · Industrial Training', value: 'O (10) · 2.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS794 · Project-1', value: 'E (9) · 2.0 Cr' }
+      ]
+    },
+    {
+      rowIndex: 15, title: 'B.Tech — 8th Semester (Final)', category: 'Semesters',
+      institution: 'MAKAUT, WB · 4th Year Even', summary: 'SGPA 9.48 · DGPA 7.99',
+      notes: 'Fourth Year Second Semester Examination of 2020-21.',
+      fields: [
+        { section: 'Summary', label: 'Issue Date', value: '22-07-2021' },
+        { section: 'Summary', label: 'SGPA (8th Sem)', value: '9.48' },
+        { section: 'Summary', label: '4th Year YGPA', value: '9.67' },
+        { section: 'Summary', label: 'Final DGPA', value: '7.99' },
+        { section: 'Summary', label: 'Result', value: 'P' },
+        { section: 'Summary', label: 'Total Credits', value: '21' },
+        { section: 'Summary', label: 'Total Credit Points', value: '199' },
+        { section: 'Summary', label: 'MAR Score', value: '146 (Min 75 · Qualified)' },
+        { section: 'Subjects & Grades', label: 'HU801B · Project Management', value: 'A (8) · 2.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS801D · Cryptography & Network Security', value: 'O (10) · 3.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS802E · E-Commerce (IT)', value: 'O (10) · 3.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS891 · Design Lab / Industrial Problem', value: 'E (9) · 4.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS892 · Project-2', value: 'O (10) · 6.0 Cr' },
+        { section: 'Subjects & Grades', label: 'CS893 · Grand Viva', value: 'E (9) · 3.0 Cr' }
+      ]
+    }
+  ];
+
   window.onload = function() {
     applySavedTheme();
     noteHistoryModal = new bootstrap.Modal(document.getElementById('noteHistoryModal'));
@@ -2025,6 +2538,13 @@
     qrShareModal = new bootstrap.Modal(document.getElementById('qrShareModal'));
     photoPreviewModal = new bootstrap.Modal(document.getElementById('photoPreviewModal'));
     linkDetailModal = new bootstrap.Modal(document.getElementById('linkDetailModal'));
+    docDetailModal = new bootstrap.Modal(document.getElementById('docDetailModal'));
+    certDetailModal = new bootstrap.Modal(document.getElementById('certDetailModal'));
+    saveCertModal = new bootstrap.Modal(document.getElementById('saveCertModal'));
+    document.getElementById('docDetailModal').addEventListener('hidden.bs.modal', () => {
+      document.getElementById('ddPreviewFrame').src = 'about:blank';
+      document.getElementById('ddPreviewWrap').classList.add('d-none');
+    });
 
     if (!IS_GAS) {
       document.getElementById('demoBadge').classList.remove('d-none');
@@ -2159,6 +2679,7 @@
     loadDocsFeed();
     loadPhotosFeed();
     loadBanksFeed();
+    loadCertsFeed();
   }
 
   function refreshAllFeeds() {
@@ -2169,6 +2690,7 @@
   function lockVault() {
     activeKey = "";
     revealedLinks = {};
+    revealedDocs = {};
     showAllLinkPreviews = false;
     IS_GAS = HAS_NATIVE_GAS || Boolean(GAS_API_URL);
     if (IS_GAS) document.getElementById('demoBadge').classList.add('d-none');
@@ -2239,12 +2761,13 @@
     emails: { title: 'Email Contacts', subtitle: 'Addresses, masked secrets, revision history & contact photos', fab: 'Add Email' },
     docs: { title: 'Documents Vault', subtitle: 'Drive-backed files with full OCR text search', fab: 'Upload Doc' },
     photos: { title: 'Photos Library', subtitle: 'Visual gallery with lightbox slideshow & quick downloads', fab: 'Add Photo' },
-    banks: { title: 'Bank Accounts', subtitle: 'Interactive vault cards with masked A/C & 1-click NEFT copy', fab: 'Add Bank' }
+    banks: { title: 'Bank Accounts', subtitle: 'Interactive vault cards with masked A/C & 1-click NEFT copy', fab: 'Add Bank' },
+    certs: { title: 'Certificates & Form Vault', subtitle: '10th, 12th, B.Tech Semesters & Degree details by heading with 1-click copy', fab: 'Add Cert' }
   };
 
   function navigateTab(tab) {
     currentTab = tab;
-    ['overview', 'links', 'emails', 'docs', 'photos', 'banks'].forEach(t => {
+    ['overview', 'links', 'emails', 'docs', 'photos', 'banks', 'certs'].forEach(t => {
       document.getElementById(t + 'Section').style.display = (t === tab) ? 'block' : 'none';
       const cap = t.charAt(0).toUpperCase() + t.slice(1);
       const sBtn = document.getElementById('sideNav' + cap);
@@ -2271,11 +2794,18 @@
     else renderCurrentTab();
   }
 
+  function openUploadDocModal() {
+    document.getElementById('docUploadMsg').innerText = '';
+    document.getElementById('docAutoCatHint').style.display = 'none';
+    new bootstrap.Modal(document.getElementById('uploadDocModal')).show();
+  }
+
   function openContextModal() {
     if (currentTab === 'emails') openAddEmailModal();
     else if (currentTab === 'photos') new bootstrap.Modal(document.getElementById('uploadPhotoModal')).show();
-    else if (currentTab === 'docs') new bootstrap.Modal(document.getElementById('uploadDocModal')).show();
+    else if (currentTab === 'docs') openUploadDocModal();
     else if (currentTab === 'banks') openAddBankModal();
+    else if (currentTab === 'certs') openAddCertModal();
     else openAddLinkModal();
   }
 
@@ -2285,7 +2815,8 @@
     document.getElementById('cntDocs').innerText = documentRecords.length;
     document.getElementById('cntPhotos').innerText = photoRecords.length;
     document.getElementById('cntBanks').innerText = bankRecords.length;
-    const total = curatedLinks.length + emailContacts.length + documentRecords.length + photoRecords.length + bankRecords.length;
+    document.getElementById('cntCerts').innerText = certRecords.length;
+    const total = curatedLinks.length + emailContacts.length + documentRecords.length + photoRecords.length + bankRecords.length + certRecords.length;
     document.getElementById('cntOverview').innerText = total;
     if (currentTab === 'overview') renderOverview();
   }
@@ -2297,7 +2828,8 @@
       { tab: 'emails', label: 'Emails', count: emailContacts.length, icon: 'bi-envelope-at-fill', bg: 'rgba(14,165,233,0.16)', color: '#38bdf8' },
       { tab: 'docs', label: 'Documents', count: documentRecords.length, icon: 'bi-file-earmark-text-fill', bg: 'rgba(245,158,11,0.16)', color: '#fbbf24' },
       { tab: 'photos', label: 'Photos', count: photoRecords.length, icon: 'bi-images', bg: 'rgba(16,185,129,0.16)', color: '#34d399' },
-      { tab: 'banks', label: 'Banks', count: bankRecords.length, icon: 'bi-credit-card-2-front-fill', bg: 'rgba(244,63,94,0.16)', color: '#fb7185' }
+      { tab: 'banks', label: 'Banks', count: bankRecords.length, icon: 'bi-credit-card-2-front-fill', bg: 'rgba(244,63,94,0.16)', color: '#fb7185' },
+      { tab: 'certs', label: 'Certs', count: certRecords.length, icon: 'bi-award-fill', bg: 'rgba(139,92,246,0.18)', color: '#a78bfa' }
     ];
 
     document.getElementById('bentoStats').innerHTML = stats.map(s => `
@@ -2313,7 +2845,8 @@
       ...emailContacts.map(x => ({ tab: 'emails', title: x.name, sub: x.email, date: x.dateAdded, rawDate: x.rawDate || 0, icon: 'bi-envelope-at', item: x })),
       ...documentRecords.map(x => ({ tab: 'docs', title: x.fileName, sub: x.category, date: x.uploadDate, rawDate: x.rawDate || 0, icon: 'bi-file-earmark-text', item: x })),
       ...photoRecords.map(x => ({ tab: 'photos', title: x.title, sub: x.category, date: x.uploadDate, rawDate: x.rawDate || 0, icon: 'bi-image', item: x })),
-      ...bankRecords.map(x => ({ tab: 'banks', title: x.bankName, sub: `${x.holderName || ''} · ${maskAcc(x.accountNumber)}`, date: x.dateAdded, rawDate: x.rawDate || 0, icon: 'bi-bank', item: x }))
+      ...bankRecords.map(x => ({ tab: 'banks', title: x.bankName, sub: `${x.holderName || ''} · ${maskAcc(x.accountNumber)}`, date: x.dateAdded, rawDate: x.rawDate || 0, icon: 'bi-bank', item: x })),
+      ...certRecords.map(x => ({ tab: 'certs', title: x.title, sub: `${x.category} · ${x.summary || x.institution}`, date: x.dateAdded || '', rawDate: x.rawDate || 0, icon: 'bi-award', item: x }))
     ];
 
     const pinnedList = allItems.filter(x => isItemPinned(x.tab, x.item));
@@ -2367,6 +2900,7 @@
     documentRecords.forEach((x, idx) => pool.push({ type: 'Doc', tab: 'docs', label: x.fileName, sub: x.category, icon: 'bi-file-earmark-text', action: () => window.open(x.viewUrl, '_blank') }));
     photoRecords.forEach((x, idx) => pool.push({ type: 'Photo', tab: 'photos', label: x.title, sub: x.category, icon: 'bi-image', action: () => { commandPaletteModal.hide(); navigateTab('photos'); viewPhotoByObject(x, photoRecords); } }));
     bankRecords.forEach((x, idx) => pool.push({ type: 'Bank', tab: 'banks', label: `${x.bankName} (${x.branch || 'Main'})`, sub: `A/C: ${maskAcc(x.accountNumber)} · IFSC: ${x.ifsc}`, icon: 'bi-bank', action: () => { copyBankFull(x); commandPaletteModal.hide(); } }));
+    certRecords.forEach((x, idx) => pool.push({ type: 'Cert', tab: 'certs', label: x.title, sub: `${x.category} · ${x.summary || x.institution}`, icon: 'bi-award', action: () => { commandPaletteModal.hide(); navigateTab('certs'); openCertDetailModal(idx); } }));
 
     const matches = !q ? pool.slice(0, 12) : pool.filter(p => {
       const s = `${p.type} ${p.label} ${p.sub}`.toLowerCase();
@@ -2408,6 +2942,9 @@
 
     clearTimeout(searchDebounceTimer);
     searchDebounceTimer = setTimeout(() => {
+      if (currentTab === 'docs' && IS_GAS) {
+        loadDocsFeed(q);
+      }
       if (!IS_GAS) {
         const localSuggs = [];
         curatedLinks.forEach(r => { if (`${r.title} ${r.url}`.toLowerCase().includes(q.toLowerCase())) localSuggs.push({ type: 'Links', label: r.title, subtext: r.category, actionUrl: r.url, icon: 'bi-link-45deg' }); });
@@ -2448,7 +2985,8 @@
     document.getElementById('masterSearchInput').value = '';
     document.getElementById('searchClearBtn').style.display = 'none';
     document.getElementById('suggestionsDropdown').style.display = 'none';
-    if (currentTab !== 'overview') renderCurrentTab();
+    if (currentTab === 'docs' && IS_GAS) loadDocsFeed('');
+    else if (currentTab !== 'overview') renderCurrentTab();
   }
 
   document.addEventListener('click', e => {
@@ -2477,7 +3015,7 @@
   }
 
   function toggleViewMode() {
-    if (currentTab === 'links') {
+    if (currentTab === 'links' || currentTab === 'docs' || currentTab === 'certs') {
       viewMode = viewMode === 'icons' ? 'grid' : (viewMode === 'grid' ? 'list' : 'icons');
     } else {
       viewMode = viewMode === 'grid' ? 'list' : 'grid';
@@ -2537,7 +3075,10 @@
       const pb = isItemPinned(currentTab, b) ? 1 : 0;
       if (pa !== pb) return pb - pa; // Pinned items always float to top
 
-      if (currentSort === 'newest') return (b.rawDate || b.rowIndex || 0) - (a.rawDate || a.rowIndex || 0);
+      if (currentSort === 'newest') {
+        if (currentTab === 'certs') return (a.rowIndex || 0) - (b.rowIndex || 0);
+        return (b.rawDate || b.rowIndex || 0) - (a.rawDate || a.rowIndex || 0);
+      }
       if (currentSort === 'oldest') return (a.rawDate || a.rowIndex || 0) - (b.rawDate || b.rowIndex || 0);
       if (currentSort === 'az') return String(a[titleProp] || '').localeCompare(String(b[titleProp] || ''));
       if (currentSort === 'za') return String(b[titleProp] || '').localeCompare(String(a[titleProp] || ''));
@@ -2604,7 +3145,7 @@
       if (isCollapsed) body.style.display = 'none';
 
       const grid = document.createElement('div');
-      grid.className = isPhotos ? 'photos-grid' : (viewMode === 'icons' && currentTab === 'links' ? 'icons-grid' : ('vault-grid' + (viewMode === 'list' ? ' list-mode' : '')));
+      grid.className = isPhotos ? 'photos-grid' : (viewMode === 'icons' && (currentTab === 'links' || currentTab === 'docs' || currentTab === 'certs') ? 'icons-grid' : ('vault-grid' + (viewMode === 'list' ? ' list-mode' : '')));
       items.forEach((it, idx) => grid.appendChild(renderCardFn(it, idx)));
       body.appendChild(grid);
       grp.appendChild(body);
@@ -2623,6 +3164,7 @@
     else if (currentTab === 'docs') renderDocsFeed();
     else if (currentTab === 'photos') renderPhotosFeed();
     else if (currentTab === 'banks') renderBanksFeed();
+    else if (currentTab === 'certs') renderCertsFeed();
   }
 
   // ================= 1. LINKS HUB =================
@@ -3197,11 +3739,150 @@
   // ================= 3. DOCUMENTS VAULT =================
   function getDocIcon(name) {
     const n = String(name || '').toLowerCase();
-    if (n.endsWith('.pdf')) return { ico: 'bi-file-earmark-pdf-fill', color: '#ef4444' };
-    if (/\.(png|jpg|jpeg|webp|gif)$/.test(n)) return { ico: 'bi-file-earmark-image-fill', color: '#10b981' };
-    if (/\.(xls|xlsx|csv)$/.test(n)) return { ico: 'bi-file-earmark-spreadsheet-fill', color: '#22c55e' };
-    if (/\.(doc|docx)$/.test(n)) return { ico: 'bi-file-earmark-word-fill', color: '#3b82f6' };
-    return { ico: 'bi-file-earmark-text-fill', color: '#818cf8' };
+    if (n.endsWith('.pdf')) return { ico: 'bi-file-earmark-pdf-fill', color: '#ef4444', ext: 'PDF', tone: 'linear-gradient(135deg, #dc2626, #f43f5e)' };
+    if (/\.(png|jpg|jpeg|webp|gif)$/.test(n)) return { ico: 'bi-file-earmark-image-fill', color: '#10b981', ext: 'IMG', tone: 'linear-gradient(135deg, #059669, #10b981)' };
+    if (/\.(xls|xlsx|csv)$/.test(n)) return { ico: 'bi-file-earmark-spreadsheet-fill', color: '#22c55e', ext: 'XLS', tone: 'linear-gradient(135deg, #16a34a, #22c55e)' };
+    if (/\.(doc|docx)$/.test(n)) return { ico: 'bi-file-earmark-word-fill', color: '#3b82f6', ext: 'DOC', tone: 'linear-gradient(135deg, #2563eb, #3b82f6)' };
+    return { ico: 'bi-file-earmark-text-fill', color: '#818cf8', ext: 'FILE', tone: 'linear-gradient(135deg, #4f46e5, #8b5cf6)' };
+  }
+
+  function openDocDetailModal(idx) {
+    activePopupDocIdx = idx;
+    document.getElementById('ddPreviewWrap').classList.add('d-none');
+    document.getElementById('ddPreviewFrame').src = 'about:blank';
+    document.getElementById('ddEditPanel').classList.add('d-none');
+    renderDocDetailModal();
+    docDetailModal.show();
+  }
+
+  function renderDocDetailModal() {
+    const doc = documentRecords[activePopupDocIdx];
+    if (!doc) return;
+    const pinned = isItemPinned('docs', doc);
+    const ic = getDocIcon(doc.fileName);
+    const isShown = Boolean(revealedDocs[activePopupDocIdx]);
+
+    const iconBox = document.getElementById('ddIconBox');
+    iconBox.style.background = ic.tone;
+    iconBox.innerHTML = `<i class="bi ${ic.ico} fs-4 text-white"></i>`;
+
+    document.getElementById('ddTitle').innerText = doc.fileName || 'Document';
+    document.getElementById('ddCategory').innerText = doc.category || 'General';
+    document.getElementById('ddDate').innerText = doc.uploadDate || '';
+    document.getElementById('ddOcrBadge').classList.toggle('d-none', !doc.matchedContent);
+
+    const pinBtn = document.getElementById('ddPinBtn');
+    pinBtn.className = 'btn-card-act star' + (pinned ? ' active' : '');
+    pinBtn.innerHTML = `<i class="bi bi-star${pinned ? '-fill' : ''}"></i>`;
+
+    const urlEl = document.getElementById('ddUrlText');
+    const toggleBtn = document.getElementById('ddToggleLinkBtn');
+    if (isShown) {
+      urlEl.className = 'small font-mono text-truncate text-primary';
+      urlEl.innerText = doc.viewUrl || '(No URL)';
+      toggleBtn.innerHTML = '<i class="bi bi-eye-slash"></i> Hide';
+    } else {
+      urlEl.className = 'small font-mono text-truncate text-muted';
+      urlEl.innerHTML = '<i class="bi bi-lock-fill me-1"></i>Drive link hidden · ••••••••';
+      toggleBtn.innerHTML = '<i class="bi bi-eye"></i> Show';
+    }
+
+    document.getElementById('ddViewBtn').href = doc.viewUrl || '#';
+    document.getElementById('ddDownloadBtn').href = doc.downloadUrl || '#';
+    const folderBtn = document.getElementById('ddFolderBtn');
+    if (doc.folderUrl && doc.folderUrl !== '#') {
+      folderBtn.href = doc.folderUrl;
+      folderBtn.classList.remove('d-none');
+    } else {
+      folderBtn.classList.add('d-none');
+    }
+    document.getElementById('ddPreviewBtn').style.display = (doc.fileId && !String(doc.fileId).startsWith('demo')) ? 'inline-flex' : 'none';
+  }
+
+  function togglePopupDocLink() {
+    if (activePopupDocIdx < 0) return;
+    revealedDocs[activePopupDocIdx] = !revealedDocs[activePopupDocIdx];
+    renderDocDetailModal();
+  }
+
+  function togglePopupDocPreview() {
+    const doc = documentRecords[activePopupDocIdx];
+    if (!doc || !doc.fileId) return;
+    const wrap = document.getElementById('ddPreviewWrap');
+    const frame = document.getElementById('ddPreviewFrame');
+    const opening = wrap.classList.contains('d-none');
+    if (opening) {
+      frame.src = `https://drive.google.com/file/d/${encodeURIComponent(doc.fileId)}/preview`;
+      wrap.classList.remove('d-none');
+    } else {
+      frame.src = 'about:blank';
+      wrap.classList.add('d-none');
+    }
+  }
+
+  function togglePopupDocPin() {
+    if (activePopupDocIdx < 0 || !documentRecords[activePopupDocIdx]) return;
+    togglePinItem('docs', documentRecords[activePopupDocIdx]);
+    renderDocDetailModal();
+  }
+
+  function togglePopupDocEdit(forceState) {
+    const panel = document.getElementById('ddEditPanel');
+    const show = typeof forceState === 'boolean' ? forceState : panel.classList.contains('d-none');
+    if (show && documentRecords[activePopupDocIdx]) {
+      const doc = documentRecords[activePopupDocIdx];
+      document.getElementById('ddEditName').value = doc.fileName || '';
+      document.getElementById('ddEditCat').value = doc.category || 'General';
+      panel.classList.remove('d-none');
+      document.getElementById('ddEditName').focus();
+    } else {
+      panel.classList.add('d-none');
+    }
+  }
+
+  function savePopupDocEdit() {
+    const doc = documentRecords[activePopupDocIdx];
+    if (!doc) return;
+    const fileName = document.getElementById('ddEditName').value.trim();
+    const category = document.getElementById('ddEditCat').value.trim() || 'General';
+    if (!fileName) { showToast('File name cannot be empty', 'bi-exclamation-triangle', true); return; }
+    if (!IS_GAS) {
+      doc.fileName = fileName; doc.category = category;
+      togglePopupDocEdit(false); renderDocDetailModal(); renderDocsFeed(); showToast('Document updated');
+      return;
+    }
+    const btn = document.getElementById('ddSaveEditBtn');
+    btn.disabled = true; btn.innerText = 'Saving...';
+    google.script.run.withSuccessHandler(res => {
+      btn.disabled = false; btn.innerText = 'Save Changes';
+      if (res && res.success) {
+        doc.fileName = fileName; doc.category = category;
+        togglePopupDocEdit(false);
+        renderDocDetailModal();
+        loadDocsFeed();
+        showToast('Document updated');
+      } else showToast((res && res.error) || 'Failed to update', 'bi-x-circle', true);
+    }).withFailureHandler(err => {
+      btn.disabled = false; btn.innerText = 'Save Changes';
+      showToast(err.message || 'Update failed', 'bi-x-circle', true);
+    }).updateDocumentMetadata(doc.rowIndex, fileName, category, activeKey);
+  }
+
+  function copyPopupDocUrl(btn) {
+    const doc = documentRecords[activePopupDocIdx];
+    if (doc && doc.viewUrl) copyToClipboard(doc.viewUrl, btn);
+  }
+
+  function openPopupDocQR() {
+    const doc = documentRecords[activePopupDocIdx];
+    if (doc && doc.viewUrl) openQRModal(doc.fileName, doc.viewUrl);
+  }
+
+  function deletePopupDoc() {
+    if (activePopupDocIdx < 0) return;
+    const idx = activePopupDocIdx;
+    docDetailModal.hide();
+    deleteDocumentRecord(idx);
   }
 
   function uploadDocumentsAction() {
@@ -3213,40 +3894,43 @@
     const cat = document.getElementById('docCategoryInput').value.trim() || 'General';
 
     if (!IS_GAS) {
-      files.forEach(f => documentRecords.unshift({ rowIndex: Date.now() + Math.random(), fileId: 'd' + Date.now(), fileName: f.name, category: cat, uploadDate: 'Today', rawDate: Date.now(), viewUrl: '#', downloadUrl: '#', folderUrl: '#', matchedContent: false }));
+      files.forEach(f => documentRecords.unshift({ rowIndex: Date.now() + Math.random(), fileId: 'demo_' + Date.now(), fileName: f.name, category: cat, uploadDate: 'Today', rawDate: Date.now(), viewUrl: '#', downloadUrl: '#', folderUrl: '#', matchedContent: false }));
       bootstrap.Modal.getInstance(document.getElementById('uploadDocModal')).hide();
       renderDocsFeed(); updateSidebarCounts(); showToast(`Uploaded ${files.length} document(s)!`);
       return;
     }
 
     btn.disabled = true; btn.innerText = 'Encoding files...';
+    msg.className = 'small text-primary'; msg.innerText = 'Reading file(s)...';
     Promise.all(files.map(file => new Promise((resolve, reject) => {
       const r = new FileReader(); r.onload = e => resolve({ fileName: file.name, fileData: e.target.result }); r.onerror = reject; r.readAsDataURL(file);
     }))).then(encodedFiles => {
       btn.innerText = 'Uploading & OCR...';
+      msg.innerText = 'Uploading to Drive & extracting OCR text...';
       google.script.run.withSuccessHandler(res => {
         btn.disabled = false; btn.innerText = 'Upload & Extract OCR';
         if (res && res.success) {
           input.value = '';
           document.getElementById('docCategoryInput').value = '';
           document.getElementById('docDropList').innerText = 'PDFs, images, text files supported';
+          msg.innerText = '';
           bootstrap.Modal.getInstance(document.getElementById('uploadDocModal')).hide();
           loadDocsFeed();
           showToast(`Uploaded ${res.count} file(s) to ${res.folderName}`);
         } else { msg.className = 'small text-danger'; msg.innerText = (res && res.error) || 'Upload failed.'; }
+      }).withFailureHandler(err => {
+        btn.disabled = false; btn.innerText = 'Upload & Extract OCR';
+        msg.className = 'small text-danger'; msg.innerText = err.message || 'Upload failed.';
       }).uploadMultipleFilesByCategory({ key: activeKey, category: cat, files: encodedFiles });
+    }).catch(err => {
+      btn.disabled = false; btn.innerText = 'Upload & Extract OCR';
+      msg.className = 'small text-danger'; msg.innerText = err.message || 'Could not read files.';
     });
   }
 
   function editDocumentRecord(idx) {
-    const doc = documentRecords[idx]; if (!doc) return;
-    const fileName = prompt('Document name:', doc.fileName || ''); if (fileName === null) return;
-    const category = prompt('Folder / category:', doc.category || 'General'); if (category === null) return;
-    if (!IS_GAS) { doc.fileName = fileName; doc.category = category; renderDocsFeed(); showToast('Document updated'); return; }
-    google.script.run.withSuccessHandler(res => {
-      if (res && res.success) { loadDocsFeed(); showToast('Document updated'); }
-      else showToast((res && res.error) || 'Failed', 'bi-x-circle', true);
-    }).updateDocumentMetadata(doc.rowIndex, fileName, category, activeKey);
+    openDocDetailModal(idx);
+    setTimeout(() => togglePopupDocEdit(true), 160);
   }
 
   function deleteDocumentRecord(idx) {
@@ -3277,7 +3961,28 @@
     const sorted = sortItems(filtered, 'fileName');
     const container = document.getElementById('docsResultContainer');
 
+    const createDocTile = doc => {
+      const idx = documentRecords.indexOf(doc);
+      const pinned = isItemPinned('docs', doc);
+      const ic = getDocIcon(doc.fileName);
+      const tile = document.createElement('button');
+      tile.type = 'button';
+      tile.className = 'icon-tile' + (pinned ? ' pinned' : '');
+      tile.onclick = () => openDocDetailModal(idx);
+      tile.innerHTML = `
+        ${pinned ? '<span class="tile-pin-badge"><i class="bi bi-star-fill"></i></span>' : ''}
+        <div class="tile-icon-box" style="background:${ic.tone}; position:relative;">
+          <i class="bi ${ic.ico} fs-4 text-white"></i>
+          <span style="position:absolute; bottom:2px; right:3px; font-size:0.54rem; font-weight:800; background:rgba(0,0,0,0.42); color:#fff; padding:1px 4px; border-radius:4px; letter-spacing:0.04em;">${ic.ext}</span>
+        </div>
+        <div class="tile-title text-truncate">${escapeHtml(doc.fileName)}</div>
+        <div class="tile-sub text-truncate">${doc.matchedContent ? 'OCR Match' : escapeHtml(doc.category || 'General')}</div>
+      `;
+      return tile;
+    };
+
     const createCard = doc => {
+      if (viewMode === 'icons') return createDocTile(doc);
       const idx = documentRecords.indexOf(doc);
       const pinned = isItemPinned('docs', doc);
       const ic = getDocIcon(doc.fileName);
@@ -3292,7 +3997,7 @@
               <button class="btn-card-act star ${pinned ? 'active' : ''}" onclick="togglePinItem('docs', documentRecords[${idx}])"><i class="bi bi-star${pinned ? '-fill' : ''}"></i></button>
             </div>
           </div>
-          <div class="d-flex align-items-center gap-2 mb-2">
+          <div class="d-flex align-items-center gap-2 mb-2" style="cursor:pointer;" onclick="openDocDetailModal(${idx})">
             <div class="favicon-box"><i class="bi ${ic.ico} fs-5" style="color:${ic.color};"></i></div>
             <div class="fw-bold small text-truncate flex-grow-1">${escapeHtml(doc.fileName)}</div>
           </div>
@@ -3317,7 +4022,7 @@
       container.innerHTML = '';
       if (!sorted.length) { container.innerHTML = '<div class="vault-card text-center text-muted py-5">No documents found.</div>'; return; }
       const grid = document.createElement('div');
-      grid.className = 'vault-grid' + (viewMode === 'list' ? ' list-mode' : '');
+      grid.className = viewMode === 'icons' ? 'icons-grid' : ('vault-grid' + (viewMode === 'list' ? ' list-mode' : ''));
       sorted.forEach(doc => grid.appendChild(createCard(doc)));
       container.appendChild(grid);
     }
@@ -3688,6 +4393,337 @@
     }).searchBankAccounts(q, activeKey);
   }
 
+  // ================= 6. CERTIFICATES & FORM VAULT =================
+  function getCertIconMeta(cert) {
+    const cat = String((cert && cert.category) || '').toLowerCase();
+    const title = String((cert && cert.title) || '').toLowerCase();
+    if (cat.includes('personal')) return { ico: 'bi-person-vcard-fill', short: 'ID', tone: 'linear-gradient(135deg, #0ea5e9, #3b82f6)' };
+    if (cat.includes('10th')) return { ico: 'bi-mortarboard-fill', short: '10th', tone: 'linear-gradient(135deg, #4f46e5, #6366f1)' };
+    if (cat.includes('12th')) return { ico: 'bi-mortarboard-fill', short: '12th', tone: 'linear-gradient(135deg, #7c3aed, #a855f7)' };
+    if (title.includes('noc')) return { ico: 'bi-file-earmark-check-fill', short: 'NOC', tone: 'linear-gradient(135deg, #d97706, #f59e0b)' };
+    if (cat.includes('degree') || title.includes('overview') || title.includes('degree')) return { ico: 'bi-award-fill', short: 'B.Tech', tone: 'linear-gradient(135deg, #059669, #10b981)' };
+    const semMatch = title.match(/(\d+(?:st|nd|rd|th))/i);
+    if (semMatch) return { ico: 'bi-journal-check', short: semMatch[1].toUpperCase(), tone: 'linear-gradient(135deg, #0284c7, #06b6d4)' };
+    return { ico: 'bi-award-fill', short: 'CERT', tone: 'linear-gradient(135deg, #6366f1, #8b5cf6)' };
+  }
+
+  function openCertDetailModal(idx) {
+    activePopupCertIdx = idx;
+    renderCertDetailModal();
+    certDetailModal.show();
+  }
+
+  function renderCertDetailModal() {
+    const cert = certRecords[activePopupCertIdx];
+    if (!cert) return;
+    const pinned = isItemPinned('certs', cert);
+    const meta = getCertIconMeta(cert);
+
+    const iconBox = document.getElementById('cdIconBox');
+    iconBox.style.background = meta.tone;
+    iconBox.innerHTML = `<i class="bi ${meta.ico} fs-4 text-white"></i>`;
+
+    document.getElementById('cdTitle').innerText = cert.title || 'Certificate';
+    document.getElementById('cdCategory').innerText = cert.category || 'General';
+    const sumEl = document.getElementById('cdSummary');
+    if (cert.summary) { sumEl.innerText = cert.summary; sumEl.classList.remove('d-none'); }
+    else sumEl.classList.add('d-none');
+    document.getElementById('cdInstitution').innerText = cert.institution || '';
+
+    const pinBtn = document.getElementById('cdPinBtn');
+    pinBtn.className = 'btn-card-act star' + (pinned ? ' active' : '');
+    pinBtn.innerHTML = `<i class="bi bi-star${pinned ? '-fill' : ''}"></i>`;
+
+    const notesBox = document.getElementById('cdNotesBox');
+    if (cert.notes) { notesBox.innerText = cert.notes; notesBox.classList.remove('d-none'); }
+    else notesBox.classList.add('d-none');
+
+    // Group fields by section heading
+    const grouped = {};
+    (cert.fields || []).forEach(f => {
+      const sec = (f.section || 'Details').trim();
+      if (!grouped[sec]) grouped[sec] = [];
+      grouped[sec].push(f);
+    });
+
+    const body = document.getElementById('cdSectionsBody');
+    const sections = Object.keys(grouped);
+    if (!sections.length) {
+      body.innerHTML = '<div class="text-muted small">No fields saved yet. Click Edit to add fields.</div>';
+      return;
+    }
+
+    body.innerHTML = sections.map(sec => `
+      <div class="p-3 rounded-4" style="background:var(--surface-elevated); border:1px solid var(--border);">
+        <div class="fw-bold text-primary text-uppercase mb-2" style="font-size:0.71rem; letter-spacing:0.06em;">
+          <i class="bi bi-bookmark-fill me-1"></i>${escapeHtml(sec)}
+        </div>
+        <div class="d-flex flex-column gap-2">
+          ${grouped[sec].map(f => `
+            <div class="d-flex align-items-center justify-content-between gap-2 pb-2 border-bottom" style="border-color:var(--border) !important;">
+              <div class="min-w-0">
+                <div class="text-muted" style="font-size:0.7rem;">${escapeHtml(f.label)}</div>
+                <div class="fw-semibold small font-mono text-break">${escapeHtml(f.value)}</div>
+              </div>
+              <button class="btn-card-act flex-shrink-0" onclick="copyToClipboard('${escapeAttr(String(f.value || '').replace(/'/g, "\\\\'"))}', this)" title="Copy value">
+                <i class="bi bi-copy"></i>
+              </button>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function togglePopupCertPin() {
+    if (activePopupCertIdx < 0 || !certRecords[activePopupCertIdx]) return;
+    togglePinItem('certs', certRecords[activePopupCertIdx]);
+    renderCertDetailModal();
+  }
+
+  function copyAllCertFields() {
+    const cert = certRecords[activePopupCertIdx];
+    if (!cert) return;
+    const lines = [cert.title, cert.institution ? `Institution: ${cert.institution}` : ''];
+    let lastSec = '';
+    (cert.fields || []).forEach(f => {
+      if (f.section && f.section !== lastSec) {
+        lastSec = f.section;
+        lines.push(`\n[${lastSec}]`);
+      }
+      lines.push(`${f.label}: ${f.value}`);
+    });
+    copyToClipboard(lines.filter(Boolean).join('\n'));
+  }
+
+  function addCertFieldRow(section = 'Details', label = '', value = '') {
+    const container = document.getElementById('certFieldsEditor');
+    const row = document.createElement('div');
+    row.className = 'row g-1 align-items-center cert-field-row';
+    row.innerHTML = `
+      <div class="col-4"><input type="text" class="form-control form-control-sm cf-section" placeholder="Heading" value="${escapeAttr(section)}"></div>
+      <div class="col-3"><input type="text" class="form-control form-control-sm cf-label" placeholder="Field" value="${escapeAttr(label)}"></div>
+      <div class="col-4"><input type="text" class="form-control form-control-sm cf-value font-mono" placeholder="Value" value="${escapeAttr(value)}"></div>
+      <div class="col-1 text-end"><button type="button" class="btn-card-act danger px-2" onclick="this.closest('.cert-field-row').remove()"><i class="bi bi-x"></i></button></div>
+    `;
+    container.appendChild(row);
+  }
+
+  function openAddCertModal() {
+    document.getElementById('certEditRow').value = '';
+    ['certTitle', 'certCategory', 'certInstitution', 'certSummary', 'certNotes'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('certFieldsEditor').innerHTML = '';
+    addCertFieldRow('General', 'Roll / ID No', '');
+    addCertFieldRow('General', 'Marks / Score', '');
+    document.getElementById('certMsg').innerText = '';
+    document.querySelector('#saveCertModal .modal-title').innerHTML = '<i class="bi bi-award me-2 text-primary"></i>Add Certificate Details';
+    document.getElementById('saveCertBtn').innerText = 'Save Certificate Details';
+    saveCertModal.show();
+  }
+
+  function editPopupCert() {
+    if (activePopupCertIdx < 0) return;
+    const idx = activePopupCertIdx;
+    certDetailModal.hide();
+    setTimeout(() => editCertRecord(idx), 160);
+  }
+
+  function editCertRecord(idx) {
+    const c = certRecords[idx];
+    if (!c) return;
+    document.getElementById('certEditRow').value = c.rowIndex || '';
+    document.getElementById('certTitle').value = c.title || '';
+    document.getElementById('certCategory').value = c.category || '';
+    document.getElementById('certInstitution').value = c.institution || '';
+    document.getElementById('certSummary').value = c.summary || '';
+    document.getElementById('certNotes').value = c.notes || '';
+    document.getElementById('certFieldsEditor').innerHTML = '';
+    (c.fields || []).forEach(f => addCertFieldRow(f.section || 'Details', f.label || '', f.value || ''));
+    if (!(c.fields || []).length) addCertFieldRow('Details', '', '');
+    document.getElementById('certMsg').innerText = '';
+    document.querySelector('#saveCertModal .modal-title').innerHTML = '<i class="bi bi-pencil-square me-2 text-primary"></i>Edit Certificate Details';
+    document.getElementById('saveCertBtn').innerText = 'Update Certificate Details';
+    saveCertModal.show();
+  }
+
+  function saveCertAction() {
+    const rowIndex = document.getElementById('certEditRow').value;
+    const title = document.getElementById('certTitle').value.trim();
+    const category = document.getElementById('certCategory').value.trim() || 'General';
+    const institution = document.getElementById('certInstitution').value.trim();
+    const summary = document.getElementById('certSummary').value.trim();
+    const notes = document.getElementById('certNotes').value.trim();
+    const fields = Array.from(document.querySelectorAll('#certFieldsEditor .cert-field-row')).map(r => ({
+      section: r.querySelector('.cf-section').value.trim() || 'Details',
+      label: r.querySelector('.cf-label').value.trim(),
+      value: r.querySelector('.cf-value').value.trim()
+    })).filter(f => f.label || f.value);
+
+    if (!title) { showToast('Enter a certificate heading/title', 'bi-exclamation-triangle', true); return; }
+
+    if (!IS_GAS) {
+      if (rowIndex) {
+        const it = certRecords.find(x => String(x.rowIndex) === String(rowIndex));
+        if (it) Object.assign(it, { title, category, institution, summary, notes, fields });
+      } else {
+        certRecords.push({ rowIndex: Date.now(), title, category, institution, summary, notes, fields, dateAdded: 'Today', rawDate: Date.now() });
+      }
+      saveCertModal.hide(); renderCertsFeed(); updateSidebarCounts(); showToast('Certificate saved!');
+      return;
+    }
+
+    const btn = document.getElementById('saveCertBtn');
+    const msg = document.getElementById('certMsg');
+    btn.disabled = true; btn.innerText = 'Saving...';
+    google.script.run.withSuccessHandler(res => {
+      btn.disabled = false; btn.innerText = rowIndex ? 'Update Certificate Details' : 'Save Certificate Details';
+      if (res && res.success) {
+        saveCertModal.hide();
+        loadCertsFeed();
+        showToast(rowIndex ? 'Certificate updated!' : 'Certificate saved!');
+      } else {
+        msg.className = 'small text-danger';
+        msg.innerText = (res && res.error) || 'Could not save certificate.';
+      }
+    }).withFailureHandler(err => {
+      btn.disabled = false; btn.innerText = rowIndex ? 'Update Certificate Details' : 'Save Certificate Details';
+      msg.className = 'small text-danger';
+      msg.innerText = err.message || 'Save failed (ensure updated Code.gs is deployed).';
+    }).saveCertificate({ key: activeKey, rowIndex, title, category, institution, summary, notes, fields });
+  }
+
+  function deletePopupCert() {
+    if (activePopupCertIdx < 0) return;
+    const idx = activePopupCertIdx;
+    certDetailModal.hide();
+    deleteCertRecord(idx);
+  }
+
+  function deleteCertRecord(idx) {
+    const c = certRecords[idx];
+    if (!c || !confirm(`Delete "${c.title}"?`)) return;
+    if (!IS_GAS) { certRecords.splice(idx, 1); renderCertsFeed(); updateSidebarCounts(); showToast('Certificate deleted'); return; }
+    google.script.run.withSuccessHandler(res => {
+      if (res && res.success) { loadCertsFeed(); showToast('Certificate deleted'); }
+      else showToast((res && res.error) || 'Could not delete', 'bi-x-circle', true);
+    }).withFailureHandler(err => {
+      showToast(err.message || 'Delete failed', 'bi-x-circle', true);
+    }).deleteCertificate(c.rowIndex, activeKey);
+  }
+
+  function renderCertsFeed() {
+    const q = (document.getElementById('masterSearchInput').value || '').toLowerCase().trim();
+    const activeCat = activeTabCategory.certs;
+    const filtered = certRecords.filter(c => {
+      if (onlyPinned && !isItemPinned('certs', c)) return false;
+      const cat = (c.category || 'General').trim();
+      if (activeCat !== 'All' && cat.toLowerCase() !== activeCat.toLowerCase()) return false;
+      if (q) {
+        const fieldsText = (c.fields || []).map(f => `${f.section} ${f.label} ${f.value}`).join(' ');
+        const combined = `${c.title} ${cat} ${c.institution} ${c.summary} ${c.notes} ${fieldsText}`.toLowerCase();
+        return combined.includes(q) || hasLetterMatch(combined, q);
+      }
+      return true;
+    });
+
+    renderCategoryChips('certsCatScroller', certRecords, activeCat, cat => { activeTabCategory.certs = cat; renderCertsFeed(); });
+    updateFeedToolbar(certRecords.length, filtered.length);
+    const sorted = sortItems(filtered, 'title');
+    const container = document.getElementById('certsResultContainer');
+
+    const createCertTile = c => {
+      const idx = certRecords.indexOf(c);
+      const pinned = isItemPinned('certs', c);
+      const meta = getCertIconMeta(c);
+      const tile = document.createElement('button');
+      tile.type = 'button';
+      tile.className = 'icon-tile' + (pinned ? ' pinned' : '');
+      tile.onclick = () => openCertDetailModal(idx);
+      tile.innerHTML = `
+        ${pinned ? '<span class="tile-pin-badge"><i class="bi bi-star-fill"></i></span>' : ''}
+        <div class="tile-icon-box" style="background:${meta.tone}; position:relative;">
+          <i class="bi ${meta.ico} fs-4 text-white"></i>
+          <span style="position:absolute; bottom:2px; right:3px; font-size:0.54rem; font-weight:800; background:rgba(0,0,0,0.42); color:#fff; padding:1px 4px; border-radius:4px;">${escapeHtml(meta.short)}</span>
+        </div>
+        <div class="tile-title text-truncate">${escapeHtml(c.title)}</div>
+        <div class="tile-sub text-truncate">${escapeHtml(c.summary || c.category || 'Details')}</div>
+      `;
+      return tile;
+    };
+
+    const createCard = c => {
+      if (viewMode === 'icons') return createCertTile(c);
+      const idx = certRecords.indexOf(c);
+      const pinned = isItemPinned('certs', c);
+      const meta = getCertIconMeta(c);
+      const previewFields = (c.fields || []).slice(0, 3);
+      const card = document.createElement('div');
+      card.className = 'vault-card' + (pinned ? ' pinned' : '');
+      card.innerHTML = `
+        <div>
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="badge-tag">${escapeHtml(c.category)}</span>
+            <div class="d-flex align-items-center gap-2">
+              ${c.summary ? `<span class="text-primary fw-bold" style="font-size:0.72rem;">${escapeHtml(c.summary)}</span>` : ''}
+              <button class="btn-card-act star ${pinned ? 'active' : ''}" onclick="togglePinItem('certs', certRecords[${idx}])"><i class="bi bi-star${pinned ? '-fill' : ''}"></i></button>
+            </div>
+          </div>
+          <div class="d-flex align-items-center gap-2 mb-2" style="cursor:pointer;" onclick="openCertDetailModal(${idx})">
+            <div class="tile-icon-box" style="width:36px; height:36px; border-radius:10px; background:${meta.tone};"><i class="bi ${meta.ico} text-white"></i></div>
+            <div class="min-w-0 flex-grow-1">
+              <div class="fw-bold small text-truncate">${escapeHtml(c.title)}</div>
+              <div class="text-muted text-truncate" style="font-size:0.71rem;">${escapeHtml(c.institution || '')}</div>
+            </div>
+          </div>
+          <div class="d-flex flex-column gap-1 mb-2">
+            ${previewFields.map(f => `
+              <div class="info-bar" style="padding:4px 9px;">
+                <span class="text-muted text-truncate" style="font-size:0.7rem;">${escapeHtml(f.label)}: <b class="font-mono text-dark" style="color:var(--text-main) !important;">${escapeHtml(f.value)}</b></span>
+                <button class="btn-card-act py-0 px-1" onclick="copyToClipboard('${escapeAttr(String(f.value || '').replace(/'/g, "\\\\'"))}', this)"><i class="bi bi-copy"></i></button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+        <div class="d-flex justify-content-between align-items-center pt-2 border-top" style="border-color:var(--border) !important;">
+          <button class="btn-card-act text-primary" onclick="openCertDetailModal(${idx})"><i class="bi bi-card-list"></i> All ${(c.fields || []).length} fields</button>
+          <div class="d-flex gap-1">
+            <button class="btn-card-act" onclick="editCertRecord(${idx})"><i class="bi bi-pencil-square"></i></button>
+            <button class="btn-card-act danger" onclick="deleteCertRecord(${idx})"><i class="bi bi-trash"></i></button>
+          </div>
+        </div>
+      `;
+      return card;
+    };
+
+    if (isGrouped) renderGroupedCards(container, sorted, createCard);
+    else {
+      container.innerHTML = '';
+      if (!sorted.length) { container.innerHTML = '<div class="vault-card text-center text-muted py-5">No certificate records found.</div>'; return; }
+      const grid = document.createElement('div');
+      grid.className = viewMode === 'icons' ? 'icons-grid' : ('vault-grid' + (viewMode === 'list' ? ' list-mode' : ''));
+      sorted.forEach(c => grid.appendChild(createCard(c)));
+      container.appendChild(grid);
+    }
+  }
+
+  function loadCertsFeed(q = "") {
+    if (!IS_GAS) {
+      certRecords = DEFAULT_CERTIFICATES.map(x => ({ ...x, fields: x.fields.map(f => ({ ...f })) }));
+      renderCertsFeed(); updateSidebarCounts(); return;
+    }
+    google.script.run.withSuccessHandler(certs => {
+      certRecords = (certs && certs.length) ? certs : DEFAULT_CERTIFICATES.map(x => ({ ...x, fields: x.fields.map(f => ({ ...f })) }));
+      loadedTabs.certs = true;
+      if (currentTab === 'certs') renderCertsFeed();
+      updateSidebarCounts();
+    }).withFailureHandler(() => {
+      // Fallback to pre-extracted details until updated Code.gs is deployed
+      certRecords = DEFAULT_CERTIFICATES.map(x => ({ ...x, fields: x.fields.map(f => ({ ...f })) }));
+      if (currentTab === 'certs') renderCertsFeed();
+      updateSidebarCounts();
+    }).searchCertificates(q, activeKey);
+  }
+
   // ================= SMART AUTO-CATEGORIZATION & HELPERS =================
   function setupDropZone(zoneId, inputId, onFilesCb) {
     const zone = document.getElementById(zoneId);
@@ -3823,7 +4859,7 @@
   }
 
   function exportCurrentTab() {
-    const map = { links: curatedLinks, emails: emailContacts, docs: documentRecords, photos: photoRecords, banks: bankRecords };
+    const map = { links: curatedLinks, emails: emailContacts, docs: documentRecords, photos: photoRecords, banks: bankRecords, certs: certRecords };
     const data = currentTab === 'overview' ? map : (map[currentTab] || []);
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
