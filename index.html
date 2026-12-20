@@ -5925,23 +5925,24 @@
       const pinned = isItemPinned('prompts', p);
       const meta = getPromptIconMeta(p);
       const vars = extractTemplateVars(p.content);
-      const tile = document.createElement('div');
+      const tile = document.createElement('button');
+      tile.type = 'button';
       tile.className = 'icon-tile' + (pinned ? ' pinned' : '');
       tile.onclick = () => openPromptDetailModal(idx);
       tile.innerHTML = `
-        <button class="tile-pin-btn ${pinned ? 'active' : ''}" onclick="event.stopPropagation(); togglePinItem('prompts', promptRecords[${idx}])" title="Pin">
-          <i class="bi bi-star${pinned ? '-fill' : ''}"></i>
-        </button>
-        <div class="tile-icon-box" style="background:${meta.tone};">
-          <i class="bi ${meta.ico} fs-3 text-white"></i>
+        ${pinned ? '<span class="tile-pin-badge"><i class="bi bi-star-fill"></i></span>' : ''}
+        <div class="tile-icon-box" style="background:${meta.tone}; position:relative;">
+          <i class="bi ${meta.ico} fs-4 text-white"></i>
+          <span style="position:absolute; bottom:2px; right:3px; font-size:0.54rem; font-weight:800; background:rgba(0,0,0,0.42); color:#fff; padding:1px 4px; border-radius:4px;">${escapeHtml(meta.short)}</span>
         </div>
-        <div class="tile-title">${escapeHtml(p.title)}</div>
-        <div class="tile-cat">${escapeHtml(vars.length ? `${p.category} · ${vars.length} var` : (p.category || 'Prompt'))}</div>
+        <div class="tile-title text-truncate">${escapeHtml(p.title)}</div>
+        <div class="tile-sub text-truncate">${escapeHtml(vars.length ? `${p.category} · ${vars.length} var` : (p.category || 'Prompt'))}</div>
       `;
       return tile;
     };
 
     const createCard = p => {
+      if (viewMode === 'icons') return createIconTile(p);
       const idx = promptRecords.indexOf(p);
       const pinned = isItemPinned('prompts', p);
       const meta = getPromptIconMeta(p);
@@ -5978,9 +5979,15 @@
       return card;
     };
 
-    if (viewMode === 'icons') renderIconGrid(container, sorted, createIconTile, 'No prompts or notes saved yet. Click Add Prompt to save your first one!');
-    else if (isGrouped) renderGrouped(container, sorted, createCard);
-    else renderGridOrList(container, sorted, createCard, 'No prompts or notes saved yet.');
+    if (isGrouped) renderGroupedCards(container, sorted, createCard);
+    else {
+      container.innerHTML = '';
+      if (!sorted.length) { container.innerHTML = '<div class="vault-card text-center text-muted py-5">No prompts or notes saved yet. Click Add Prompt to save your first one!</div>'; return; }
+      const grid = document.createElement('div');
+      grid.className = viewMode === 'icons' ? 'icons-grid' : ('vault-grid' + (viewMode === 'list' ? ' list-mode' : ''));
+      sorted.forEach(p => grid.appendChild(createCard(p)));
+      container.appendChild(grid);
+    }
   }
 
   function loadPromptsFeed(q = "") {
