@@ -1101,11 +1101,14 @@
       -webkit-backdrop-filter: blur(20px);
       border-top: 1px solid var(--border);
       z-index: 1040;
-      justify-content: space-around;
+      justify-content: flex-start;
       align-items: center;
+      overflow-x: auto;
+      scrollbar-width: none;
     }
+    .mobile-dock::-webkit-scrollbar { display: none; }
     .dock-tab {
-      flex: 1;
+      flex: 1 0 54px;
       height: 100%;
       display: flex;
       flex-direction: column;
@@ -1323,6 +1326,10 @@
         <span><i class="bi bi-award-fill me-2"></i>Certs &amp; Forms</span>
         <span class="side-count" id="cntCerts">0</span>
       </button>
+      <button class="side-nav-btn" id="sideNavPrompts" onclick="navigateTab('prompts')">
+        <span><i class="bi bi-journal-richtext me-2"></i>Prompts &amp; Notes</span>
+        <span class="side-count" id="cntPrompts">0</span>
+      </button>
     </div>
 
     <div class="sidebar-footer">
@@ -1469,6 +1476,7 @@
             <button class="btn-card-act" onclick="navigateTab('docs'); openUploadDocModal()"><i class="bi bi-file-earmark-arrow-up text-warning"></i> Upload Docs</button>
             <button class="btn-card-act" onclick="navigateTab('photos'); new bootstrap.Modal(document.getElementById('uploadPhotoModal')).show()"><i class="bi bi-camera text-success"></i> Upload Photo</button>
             <button class="btn-card-act" onclick="navigateTab('banks'); openAddBankModal()"><i class="bi bi-bank text-danger"></i> New Bank</button>
+            <button class="btn-card-act" onclick="navigateTab('prompts'); openAddPromptModal()"><i class="bi bi-journal-plus text-primary"></i> New Prompt / Note</button>
           </div>
         </div>
 
@@ -1533,6 +1541,14 @@
           <div class="text-center text-muted py-5"><div class="spinner-border spinner-border-sm text-primary me-2"></div>Loading certificate details...</div>
         </div>
       </section>
+
+      <!-- TAB 7: PROMPTS & NOTES -->
+      <section id="promptsSection" style="display:none;">
+        <div class="cat-scroller" id="promptsCatScroller"></div>
+        <div id="promptsResultContainer">
+          <div class="text-center text-muted py-5"><div class="spinner-border spinner-border-sm text-primary me-2"></div>Loading prompts &amp; notes...</div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -1562,6 +1578,9 @@
     </button>
     <button class="dock-tab" id="btnNavCerts" onclick="navigateTab('certs')">
       <i class="bi bi-award"></i><span>Certs</span>
+    </button>
+    <button class="dock-tab" id="btnNavPrompts" onclick="navigateTab('prompts')">
+      <i class="bi bi-journal-richtext"></i><span>Prompts</span>
     </button>
   </nav>
 
@@ -1720,6 +1739,108 @@
       </div>
       <div class="modal-footer border-0 pt-1">
         <button id="saveCertBtn" class="btn-nexus w-100 py-2 btn-sm" onclick="saveCertAction()">Save Certificate Details</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PROMPT / NOTE DETAIL POPUP MODAL -->
+<div class="modal fade" id="promptDetailModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+    <div class="modal-content p-3">
+      <div class="modal-header border-0 pb-2">
+        <div class="d-flex align-items-center gap-3 min-w-0">
+          <div id="pdIconBox" class="tile-icon-box" style="width:46px; height:46px; border-radius:13px;"></div>
+          <div class="min-w-0">
+            <h6 class="modal-title fw-bold text-truncate mb-0" id="pdTitle">Prompt / Note</h6>
+            <div class="d-flex align-items-center flex-wrap gap-2 mt-1">
+              <span class="badge-tag" id="pdCategory">AI Prompts</span>
+              <span class="text-muted" id="pdDate" style="font-size:0.72rem;"></span>
+            </div>
+            <div id="pdTagsRow" class="d-flex flex-wrap gap-1 mt-1"></div>
+          </div>
+        </div>
+        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+          <button class="btn-card-act star" id="pdPinBtn" onclick="togglePopupPromptPin()" title="Pin favorite"><i class="bi bi-star"></i></button>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+      </div>
+
+      <div class="modal-body pt-2">
+        <div id="pdVarsBox" class="d-none p-3 rounded-4 mb-3" style="background:rgba(236,72,153,0.08); border:1px solid rgba(236,72,153,0.28);">
+          <div class="fw-bold small text-primary mb-2"><i class="bi bi-sliders me-1"></i>Quick Fill Template Variables</div>
+          <div id="pdVarsInputs" class="row g-2"></div>
+        </div>
+
+        <div class="p-3 rounded-4" style="background:var(--surface-elevated); border:1px solid var(--border);">
+          <pre id="pdContentBox" class="m-0 small font-mono" style="white-space:pre-wrap; overflow-wrap:anywhere; max-height:360px; overflow-y:auto; color:var(--text-main);"></pre>
+        </div>
+
+        <div id="pdNotesBox" class="alert alert-secondary py-2 px-3 small mt-3 mb-0 d-none" style="border-radius:12px; font-size:0.76rem;"></div>
+      </div>
+
+      <div class="modal-footer border-0 pt-2 justify-content-between flex-wrap gap-2">
+        <div class="d-flex flex-wrap gap-2">
+          <button class="btn-nexus btn-sm d-inline-flex align-items-center gap-1" onclick="copyFilledPrompt(this)" style="padding:6px 14px; font-size:0.8rem;">
+            <i class="bi bi-copy"></i> <span id="pdCopyBtnText">Copy Prompt</span>
+          </button>
+          <button class="btn-card-act d-none" id="pdCopyRawBtn" onclick="copyRawPrompt(this)"><i class="bi bi-code"></i> Copy Template</button>
+        </div>
+        <div class="d-flex gap-1">
+          <button class="btn-card-act" onclick="editPopupPrompt()"><i class="bi bi-pencil-square"></i> Edit</button>
+          <button class="btn-card-act danger" onclick="deletePopupPrompt()"><i class="bi bi-trash"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD / EDIT PROMPT OR NOTE MODAL -->
+<div class="modal fade" id="savePromptModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+    <div class="modal-content p-3">
+      <div class="modal-header border-0 pb-1">
+        <h6 class="modal-title fw-bold"><i class="bi bi-journal-plus me-2 text-primary"></i>Save Prompt / Note</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="promptEditRow" value="">
+        <div class="row g-2 mb-2">
+          <div class="col-sm-7">
+            <label class="form-label mb-1">Title</label>
+            <input type="text" id="promptTitle" class="form-control form-control-sm" placeholder="e.g. Resume Bullet Polisher, SQL Debug Prompt, Meeting Note">
+          </div>
+          <div class="col-sm-5">
+            <label class="form-label mb-1">Category</label>
+            <input type="text" id="promptCategory" class="form-control form-control-sm" placeholder="AI Prompts, Coding, Notes" value="AI Prompts">
+            <div class="quick-cat-chips">
+              <span class="cat-pill" onclick="document.getElementById('promptCategory').value='AI Prompts'">AI Prompts</span>
+              <span class="cat-pill" onclick="document.getElementById('promptCategory').value='Coding'">Coding</span>
+              <span class="cat-pill" onclick="document.getElementById('promptCategory').value='Study & Prep'">Study</span>
+              <span class="cat-pill" onclick="document.getElementById('promptCategory').value='Work'">Work</span>
+              <span class="cat-pill" onclick="document.getElementById('promptCategory').value='Personal Notes'">Notes</span>
+            </div>
+          </div>
+        </div>
+        <div class="mb-2">
+          <label class="form-label mb-1">Tags <span class="text-muted fw-normal">(comma-separated, optional)</span></label>
+          <input type="text" id="promptTags" class="form-control form-control-sm" placeholder="e.g. chatgpt, interview, email, quick-note">
+        </div>
+        <div class="mb-2">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label class="form-label m-0">Prompt / Note Content</label>
+            <span class="text-muted" style="font-size:0.68rem;">Tip: Use <code>{{variable}}</code> for quick fill before copying!</span>
+          </div>
+          <textarea id="promptContent" class="form-control form-control-sm font-mono" rows="8" placeholder="Write or paste your prompt, template, snippet, or personal note here..."></textarea>
+        </div>
+        <div class="mb-2">
+          <label class="form-label mb-1">Extra Notes / Context <span class="text-muted fw-normal">(optional)</span></label>
+          <input type="text" id="promptNotes" class="form-control form-control-sm" placeholder="When to use this prompt or extra reminders">
+        </div>
+        <div id="promptMsg" class="small mb-1"></div>
+      </div>
+      <div class="modal-footer border-0 pt-1">
+        <button id="savePromptBtn" class="btn-nexus w-100 py-2 btn-sm" onclick="savePromptAction()">Save Prompt / Note</button>
       </div>
     </div>
   </div>
@@ -2212,19 +2333,21 @@
   let documentRecords = [];
   let bankRecords = [];
   let certRecords = [];
-  let loadedTabs = { links: false, emails: false, docs: false, photos: false, banks: false, certs: false };
+  let promptRecords = [];
+  let loadedTabs = { links: false, emails: false, docs: false, photos: false, banks: false, certs: false, prompts: false };
 
-  let noteHistoryModal, loginAuditModal, commandPaletteModal, qrShareModal, photoPreviewModal, linkDetailModal, docDetailModal, certDetailModal, saveCertModal;
+  let noteHistoryModal, loginAuditModal, commandPaletteModal, qrShareModal, photoPreviewModal, linkDetailModal, docDetailModal, certDetailModal, saveCertModal, promptDetailModal, savePromptModal;
   let loginAuditData = null;
   let currentTab = 'links';
-  let activeTabCategory = { links: 'All', emails: 'All', docs: 'All', photos: 'All', banks: 'All', certs: 'All' };
+  let activeTabCategory = { links: 'All', emails: 'All', docs: 'All', photos: 'All', banks: 'All', certs: 'All', prompts: 'All' };
   let currentSort = 'newest';
   let isGrouped = false;
-  let tabViewModes = { links: 'icons', emails: 'grid', docs: 'icons', photos: 'grid', banks: 'grid', certs: 'icons' };
+  let tabViewModes = { links: 'icons', emails: 'grid', docs: 'icons', photos: 'grid', banks: 'grid', certs: 'icons', prompts: 'icons' };
   let viewMode = 'icons'; // 'icons' | 'grid' | 'list'
   let activePopupLinkIdx = -1;
   let activePopupDocIdx = -1;
   let activePopupCertIdx = -1;
+  let activePopupPromptIdx = -1;
   let revealedDocs = {};
   let docPreviewCache = {};
   let onlyPinned = false;
@@ -2263,6 +2386,10 @@
     banks: [
       { rowIndex: 2, bankName: 'HDFC Bank', holderName: 'Saurav Sharma', accountNumber: '50100482910421', ifsc: 'HDFC0001234', branch: 'Salary Primary', notes: 'UPI linked primary account', dateAdded: '12 Nov 2026', rawDate: Date.now() - 100000000 },
       { rowIndex: 3, bankName: 'State Bank of India', holderName: 'Saurav Sharma', accountNumber: '30918472615', ifsc: 'SBIN0004512', branch: 'Savings Reserve', notes: 'Emergency fund', dateAdded: '04 Nov 2026', rawDate: Date.now() - 500000000 }
+    ],
+    prompts: [
+      { rowIndex: 2, title: 'Resume Bullet Improver', category: 'AI Prompts', tags: 'career, resume, ats', content: 'Rewrite the following project bullet for a {{role}} application using strong action verbs and measurable impact:\n\n{{bullet_text}}', notes: 'Works great for tailoring job applications.', dateAdded: '18 Dec 2026', rawDate: Date.now() - 60000000 },
+      { rowIndex: 3, title: 'Code Review Checklist Note', category: 'Coding', tags: 'review, git, quality', content: '- Verify edge cases and null/empty handling\n- Check auth & permission checks on endpoints\n- Remove debug logs and unused imports', notes: 'Quick pre-commit sanity checklist.', dateAdded: '15 Dec 2026', rawDate: Date.now() - 180000000 }
     ]
   };
 
@@ -2799,6 +2926,8 @@
     docDetailModal = new bootstrap.Modal(document.getElementById('docDetailModal'));
     certDetailModal = new bootstrap.Modal(document.getElementById('certDetailModal'));
     saveCertModal = new bootstrap.Modal(document.getElementById('saveCertModal'));
+    promptDetailModal = new bootstrap.Modal(document.getElementById('promptDetailModal'));
+    savePromptModal = new bootstrap.Modal(document.getElementById('savePromptModal'));
     document.getElementById('docDetailModal').addEventListener('hidden.bs.modal', () => {
       resetDocPreviewPanel();
     });
@@ -3241,6 +3370,7 @@
     loadPhotosFeed();
     loadBanksFeed();
     loadCertsFeed();
+    loadPromptsFeed();
   }
 
   function refreshAllFeeds() {
@@ -3402,12 +3532,13 @@
     docs: { title: 'Documents Vault', subtitle: 'Drive-backed files with full OCR text search', fab: 'Upload Doc' },
     photos: { title: 'Photos Library', subtitle: 'Visual gallery with lightbox slideshow & quick downloads', fab: 'Add Photo' },
     banks: { title: 'Bank Accounts', subtitle: 'Interactive vault cards with masked A/C & 1-click NEFT copy', fab: 'Add Bank' },
-    certs: { title: 'Certificates & Form Vault', subtitle: '10th, 12th, B.Tech Semesters & Degree details by heading with 1-click copy', fab: 'Add Cert' }
+    certs: { title: 'Certificates & Form Vault', subtitle: '10th, 12th, B.Tech Semesters & Degree details by heading with 1-click copy', fab: 'Add Cert' },
+    prompts: { title: 'Prompts & Notes', subtitle: 'Store AI prompts, {{variable}} templates, snippets & personal notes with 1-click copy', fab: 'Add Prompt' }
   };
 
   function navigateTab(tab) {
     currentTab = tab;
-    ['overview', 'links', 'emails', 'docs', 'photos', 'banks', 'certs'].forEach(t => {
+    ['overview', 'links', 'emails', 'docs', 'photos', 'banks', 'certs', 'prompts'].forEach(t => {
       document.getElementById(t + 'Section').style.display = (t === tab) ? 'block' : 'none';
       const cap = t.charAt(0).toUpperCase() + t.slice(1);
       const sBtn = document.getElementById('sideNav' + cap);
@@ -3446,6 +3577,7 @@
     else if (currentTab === 'docs') openUploadDocModal();
     else if (currentTab === 'banks') openAddBankModal();
     else if (currentTab === 'certs') openAddCertModal();
+    else if (currentTab === 'prompts') openAddPromptModal();
     else openAddLinkModal();
   }
 
@@ -3456,7 +3588,8 @@
     document.getElementById('cntPhotos').innerText = photoRecords.length;
     document.getElementById('cntBanks').innerText = bankRecords.length;
     document.getElementById('cntCerts').innerText = certRecords.length;
-    const total = curatedLinks.length + emailContacts.length + documentRecords.length + photoRecords.length + bankRecords.length + certRecords.length;
+    document.getElementById('cntPrompts').innerText = promptRecords.length;
+    const total = curatedLinks.length + emailContacts.length + documentRecords.length + photoRecords.length + bankRecords.length + certRecords.length + promptRecords.length;
     document.getElementById('cntOverview').innerText = total;
     if (currentTab === 'overview') renderOverview();
   }
@@ -3469,7 +3602,8 @@
       { tab: 'docs', label: 'Documents', count: documentRecords.length, icon: 'bi-file-earmark-text-fill', bg: 'rgba(245,158,11,0.16)', color: '#fbbf24' },
       { tab: 'photos', label: 'Photos', count: photoRecords.length, icon: 'bi-images', bg: 'rgba(16,185,129,0.16)', color: '#34d399' },
       { tab: 'banks', label: 'Banks', count: bankRecords.length, icon: 'bi-credit-card-2-front-fill', bg: 'rgba(244,63,94,0.16)', color: '#fb7185' },
-      { tab: 'certs', label: 'Certs', count: certRecords.length, icon: 'bi-award-fill', bg: 'rgba(139,92,246,0.18)', color: '#a78bfa' }
+      { tab: 'certs', label: 'Certs', count: certRecords.length, icon: 'bi-award-fill', bg: 'rgba(139,92,246,0.18)', color: '#a78bfa' },
+      { tab: 'prompts', label: 'Prompts', count: promptRecords.length, icon: 'bi-journal-richtext', bg: 'rgba(236,72,153,0.18)', color: '#f472b6' }
     ];
 
     document.getElementById('bentoStats').innerHTML = stats.map(s => `
@@ -3486,7 +3620,8 @@
       ...documentRecords.map(x => ({ tab: 'docs', title: x.fileName, sub: x.category, date: x.uploadDate, rawDate: x.rawDate || 0, icon: 'bi-file-earmark-text', item: x })),
       ...photoRecords.map(x => ({ tab: 'photos', title: x.title, sub: x.category, date: x.uploadDate, rawDate: x.rawDate || 0, icon: 'bi-image', item: x })),
       ...bankRecords.map(x => ({ tab: 'banks', title: x.bankName, sub: `${x.holderName || ''} · ${maskAcc(x.accountNumber)}`, date: x.dateAdded, rawDate: x.rawDate || 0, icon: 'bi-bank', item: x })),
-      ...certRecords.map(x => ({ tab: 'certs', title: x.title, sub: `${x.category} · ${x.summary || x.institution}`, date: x.dateAdded || '', rawDate: x.rawDate || 0, icon: 'bi-award', item: x }))
+      ...certRecords.map(x => ({ tab: 'certs', title: x.title, sub: `${x.category} · ${x.summary || x.institution}`, date: x.dateAdded || '', rawDate: x.rawDate || 0, icon: 'bi-award', item: x })),
+      ...promptRecords.map(x => ({ tab: 'prompts', title: x.title, sub: `${x.category}${x.tags ? ' · ' + x.tags : ''}`, date: x.dateAdded || '', rawDate: x.rawDate || 0, icon: 'bi-journal-richtext', item: x }))
     ];
 
     const pinnedList = allItems.filter(x => isItemPinned(x.tab, x.item));
@@ -3541,6 +3676,7 @@
     photoRecords.forEach((x, idx) => pool.push({ type: 'Photo', tab: 'photos', label: x.title, sub: x.category, icon: 'bi-image', action: () => { commandPaletteModal.hide(); navigateTab('photos'); viewPhotoByObject(x, photoRecords); } }));
     bankRecords.forEach((x, idx) => pool.push({ type: 'Bank', tab: 'banks', label: `${x.bankName} (${x.branch || 'Main'})`, sub: `A/C: ${maskAcc(x.accountNumber)} · IFSC: ${x.ifsc}`, icon: 'bi-bank', action: () => { copyBankFull(x); commandPaletteModal.hide(); } }));
     certRecords.forEach((x, idx) => pool.push({ type: 'Cert', tab: 'certs', label: x.title, sub: `${x.category} · ${x.summary || x.institution}`, icon: 'bi-award', action: () => { commandPaletteModal.hide(); navigateTab('certs'); openCertDetailModal(idx); } }));
+    promptRecords.forEach((x, idx) => pool.push({ type: 'Prompt', tab: 'prompts', label: x.title, sub: `${x.category}${x.tags ? ' · ' + x.tags : ''}`, icon: 'bi-journal-richtext', action: () => { commandPaletteModal.hide(); navigateTab('prompts'); openPromptDetailModal(idx); } }));
 
     const matches = !q ? pool.slice(0, 12) : pool.filter(p => {
       const s = `${p.type} ${p.label} ${p.sub}`.toLowerCase();
@@ -3805,6 +3941,7 @@
     else if (currentTab === 'photos') renderPhotosFeed();
     else if (currentTab === 'banks') renderBanksFeed();
     else if (currentTab === 'certs') renderCertsFeed();
+    else if (currentTab === 'prompts') renderPromptsFeed();
   }
 
   // ================= 1. LINKS HUB =================
@@ -5565,6 +5702,304 @@
     }).searchCertificates(q, activeKey);
   }
 
+  // ================= 7. PROMPTS & NOTES VAULT =================
+  function getPromptIconMeta(p) {
+    const cat = String((p && p.category) || '').toLowerCase();
+    if (cat.includes('code') || cat.includes('coding') || cat.includes('dev')) return { ico: 'bi-code-square', short: 'CODE', tone: 'linear-gradient(135deg, #0ea5e9, #2563eb)' };
+    if (cat.includes('study') || cat.includes('prep')) return { ico: 'bi-book-half', short: 'STUDY', tone: 'linear-gradient(135deg, #10b981, #059669)' };
+    if (cat.includes('work')) return { ico: 'bi-briefcase-fill', short: 'WORK', tone: 'linear-gradient(135deg, #f59e0b, #d97706)' };
+    if (cat.includes('note') || cat.includes('personal')) return { ico: 'bi-sticky-fill', short: 'NOTE', tone: 'linear-gradient(135deg, #8b5cf6, #6366f1)' };
+    return { ico: 'bi-stars', short: 'AI', tone: 'linear-gradient(135deg, #ec4899, #8b5cf6)' };
+  }
+
+  function extractTemplateVars(content) {
+    const vars = [];
+    const re = /\{\{\s*([a-zA-Z0-9_ -]+?)\s*\}\}/g;
+    let m;
+    while ((m = re.exec(String(content || ''))) !== null) {
+      if (!vars.includes(m[1])) vars.push(m[1]);
+    }
+    return vars;
+  }
+
+  function openPromptDetailModal(idx) {
+    activePopupPromptIdx = idx;
+    renderPromptDetailModal();
+    promptDetailModal.show();
+  }
+
+  function renderPromptDetailModal() {
+    const p = promptRecords[activePopupPromptIdx];
+    if (!p) return;
+    const pinned = isItemPinned('prompts', p);
+    const meta = getPromptIconMeta(p);
+
+    const iconBox = document.getElementById('pdIconBox');
+    iconBox.style.background = meta.tone;
+    iconBox.innerHTML = `<i class="bi ${meta.ico} fs-4 text-white"></i>`;
+
+    document.getElementById('pdTitle').innerText = p.title || 'Untitled Prompt';
+    document.getElementById('pdCategory').innerText = p.category || 'AI Prompts';
+    document.getElementById('pdDate').innerText = p.dateAdded || '';
+
+    const tagsRow = document.getElementById('pdTagsRow');
+    const tagList = String(p.tags || '').split(',').map(t => t.trim()).filter(Boolean);
+    tagsRow.innerHTML = tagList.map(t => `<span class="badge bg-primary-subtle text-primary" style="font-size:0.65rem;">#${escapeHtml(t)}</span>`).join('');
+
+    const pinBtn = document.getElementById('pdPinBtn');
+    pinBtn.className = 'btn-card-act star' + (pinned ? ' active' : '');
+    pinBtn.innerHTML = `<i class="bi bi-star${pinned ? '-fill' : ''}"></i>`;
+
+    const vars = extractTemplateVars(p.content);
+    const varsBox = document.getElementById('pdVarsBox');
+    const varsInputs = document.getElementById('pdVarsInputs');
+    const rawBtn = document.getElementById('pdCopyRawBtn');
+    const copyTxt = document.getElementById('pdCopyBtnText');
+
+    if (vars.length) {
+      varsBox.classList.remove('d-none');
+      rawBtn.classList.remove('d-none');
+      copyTxt.innerText = 'Copy Filled Prompt';
+      varsInputs.innerHTML = vars.map((v, vi) => `
+        <div class="col-sm-6">
+          <label class="form-label mb-1" style="font-size:0.7rem;"><code>{{${escapeHtml(v)}}}</code></label>
+          <input type="text" class="form-control form-control-sm pd-var-input" data-var="${escapeAttr(v)}" placeholder="Enter ${escapeAttr(v)}" oninput="updateLivePromptPreview()">
+        </div>
+      `).join('');
+    } else {
+      varsBox.classList.add('d-none');
+      rawBtn.classList.add('d-none');
+      copyTxt.innerText = 'Copy Prompt / Note';
+      varsInputs.innerHTML = '';
+    }
+
+    document.getElementById('pdContentBox').textContent = p.content || '';
+    const notesBox = document.getElementById('pdNotesBox');
+    if (p.notes) { notesBox.innerText = p.notes; notesBox.classList.remove('d-none'); }
+    else notesBox.classList.add('d-none');
+  }
+
+  function getSubstitutedPromptContent() {
+    const p = promptRecords[activePopupPromptIdx];
+    if (!p) return '';
+    let text = String(p.content || '');
+    document.querySelectorAll('.pd-var-input').forEach(inp => {
+      const key = inp.getAttribute('data-var');
+      const val = inp.value;
+      if (val) {
+        const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        text = text.replace(new RegExp('\\{\\{\\s*' + escaped + '\\s*\\}\\}', 'g'), val);
+      }
+    });
+    return text;
+  }
+
+  function updateLivePromptPreview() {
+    document.getElementById('pdContentBox').textContent = getSubstitutedPromptContent();
+  }
+
+  function copyFilledPrompt(btn) {
+    copyToClipboard(getSubstitutedPromptContent(), btn);
+  }
+
+  function copyRawPrompt(btn) {
+    const p = promptRecords[activePopupPromptIdx];
+    if (p) copyToClipboard(p.content || '', btn);
+  }
+
+  function togglePopupPromptPin() {
+    if (activePopupPromptIdx < 0 || !promptRecords[activePopupPromptIdx]) return;
+    togglePinItem('prompts', promptRecords[activePopupPromptIdx]);
+    renderPromptDetailModal();
+  }
+
+  function openAddPromptModal() {
+    document.getElementById('promptEditRow').value = '';
+    document.getElementById('promptTitle').value = '';
+    document.getElementById('promptCategory').value = 'AI Prompts';
+    document.getElementById('promptTags').value = '';
+    document.getElementById('promptContent').value = '';
+    document.getElementById('promptNotes').value = '';
+    document.getElementById('promptMsg').innerText = '';
+    document.querySelector('#savePromptModal .modal-title').innerHTML = '<i class="bi bi-journal-plus me-2 text-primary"></i>Save Prompt / Note';
+    savePromptModal.show();
+  }
+
+  function editPopupPrompt() {
+    const p = promptRecords[activePopupPromptIdx];
+    if (!p) return;
+    promptDetailModal.hide();
+    document.getElementById('promptEditRow').value = p.rowIndex || '';
+    document.getElementById('promptTitle').value = p.title || '';
+    document.getElementById('promptCategory').value = p.category || 'AI Prompts';
+    document.getElementById('promptTags').value = p.tags || '';
+    document.getElementById('promptContent').value = p.content || '';
+    document.getElementById('promptNotes').value = p.notes || '';
+    document.getElementById('promptMsg').innerText = '';
+    document.querySelector('#savePromptModal .modal-title').innerHTML = '<i class="bi bi-pencil-square me-2 text-primary"></i>Edit Prompt / Note';
+    savePromptModal.show();
+  }
+
+  function savePromptAction() {
+    const rowIndex = Number(document.getElementById('promptEditRow').value || 0);
+    const title = document.getElementById('promptTitle').value.trim() || 'Untitled Prompt';
+    const category = document.getElementById('promptCategory').value.trim() || 'AI Prompts';
+    const tags = document.getElementById('promptTags').value.trim();
+    const content = document.getElementById('promptContent').value.trim();
+    const notes = document.getElementById('promptNotes').value.trim();
+    const msg = document.getElementById('promptMsg');
+    const btn = document.getElementById('savePromptBtn');
+
+    if (!content) {
+      msg.className = 'small text-danger';
+      msg.innerText = 'Prompt or note content cannot be empty.';
+      return;
+    }
+
+    if (!IS_GAS) {
+      const rec = { rowIndex: rowIndex || Date.now(), title, category, tags, content, notes, dateAdded: 'Today', rawDate: Date.now() };
+      if (rowIndex) {
+        const idx = promptRecords.findIndex(x => x.rowIndex === rowIndex);
+        if (idx >= 0) promptRecords[idx] = rec; else promptRecords.unshift(rec);
+      } else {
+        promptRecords.unshift(rec);
+      }
+      savePromptModal.hide(); renderPromptsFeed(); updateSidebarCounts(); showToast('Prompt / note saved!');
+      return;
+    }
+
+    btn.disabled = true; btn.innerText = 'Saving...';
+    google.script.run.withSuccessHandler(res => {
+      btn.disabled = false; btn.innerText = 'Save Prompt / Note';
+      if (res && res.success) {
+        savePromptModal.hide();
+        loadPromptsFeed();
+        showToast('Prompt / note saved!');
+      } else {
+        msg.className = 'small text-danger';
+        msg.innerText = (res && res.error) || 'Failed to save.';
+      }
+    }).withFailureHandler(err => {
+      btn.disabled = false; btn.innerText = 'Save Prompt / Note';
+      msg.className = 'small text-danger';
+      msg.innerText = err.message || 'Save failed.';
+    }).savePrompt({ key: activeKey, rowIndex: rowIndex || undefined, title, category, tags, content, notes });
+  }
+
+  function deletePopupPrompt() {
+    if (activePopupPromptIdx < 0) return;
+    const p = promptRecords[activePopupPromptIdx];
+    if (!p || !confirm(`Delete "${p.title}"?`)) return;
+    promptDetailModal.hide();
+    if (!IS_GAS) {
+      promptRecords.splice(activePopupPromptIdx, 1);
+      renderPromptsFeed(); updateSidebarCounts(); showToast('Prompt / note deleted');
+      return;
+    }
+    google.script.run.withSuccessHandler(res => {
+      if (res && res.success) { loadPromptsFeed(); showToast('Prompt / note deleted'); }
+      else showToast((res && res.error) || 'Delete failed', 'bi-x-circle', true);
+    }).deletePrompt(p.rowIndex, activeKey);
+  }
+
+  function renderPromptsFeed() {
+    const q = (document.getElementById('masterSearchInput').value || '').toLowerCase().trim();
+    const activeCat = activeTabCategory.prompts || 'All';
+    const filtered = promptRecords.filter(p => {
+      if (onlyPinned && !isItemPinned('prompts', p)) return false;
+      if (activeCat !== 'All' && (p.category || 'AI Prompts').toLowerCase() !== activeCat.toLowerCase()) return false;
+      if (q) {
+        const comb = `${p.title} ${p.category} ${p.tags} ${p.content} ${p.notes}`.toLowerCase();
+        if (!comb.includes(q) && !hasLetterMatch(comb, q)) return false;
+      }
+      return true;
+    });
+
+    renderCategoryChips('promptsCatScroller', promptRecords, activeCat, cat => { activeTabCategory.prompts = cat; renderPromptsFeed(); });
+    updateFeedToolbar(promptRecords.length, filtered.length);
+    const sorted = sortItems(filtered, 'title');
+    const container = document.getElementById('promptsResultContainer');
+
+    const createIconTile = p => {
+      const idx = promptRecords.indexOf(p);
+      const pinned = isItemPinned('prompts', p);
+      const meta = getPromptIconMeta(p);
+      const vars = extractTemplateVars(p.content);
+      const tile = document.createElement('div');
+      tile.className = 'icon-tile' + (pinned ? ' pinned' : '');
+      tile.onclick = () => openPromptDetailModal(idx);
+      tile.innerHTML = `
+        <button class="tile-pin-btn ${pinned ? 'active' : ''}" onclick="event.stopPropagation(); togglePinItem('prompts', promptRecords[${idx}])" title="Pin">
+          <i class="bi bi-star${pinned ? '-fill' : ''}"></i>
+        </button>
+        <div class="tile-icon-box" style="background:${meta.tone};">
+          <i class="bi ${meta.ico} fs-3 text-white"></i>
+        </div>
+        <div class="tile-title">${escapeHtml(p.title)}</div>
+        <div class="tile-cat">${escapeHtml(vars.length ? `${p.category} · ${vars.length} var` : (p.category || 'Prompt'))}</div>
+      `;
+      return tile;
+    };
+
+    const createCard = p => {
+      const idx = promptRecords.indexOf(p);
+      const pinned = isItemPinned('prompts', p);
+      const meta = getPromptIconMeta(p);
+      const vars = extractTemplateVars(p.content);
+      const card = document.createElement('div');
+      card.className = 'vault-card' + (pinned ? ' pinned' : '');
+      card.innerHTML = `
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+          <div class="d-flex align-items-center gap-2 min-w-0" style="cursor:pointer;" onclick="openPromptDetailModal(${idx})">
+            <div class="tile-icon-box flex-shrink-0" style="width:36px; height:36px; border-radius:10px; background:${meta.tone};">
+              <i class="bi ${meta.ico} text-white"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="fw-bold text-truncate">${escapeHtml(p.title)}</div>
+              <div class="d-flex align-items-center gap-1 mt-1">
+                <span class="badge-tag">${escapeHtml(p.category || 'AI Prompts')}</span>
+                ${vars.length ? `<span class="badge bg-primary-subtle text-primary" style="font-size:0.65rem;">${vars.length} vars</span>` : ''}
+              </div>
+            </div>
+          </div>
+          <button class="btn-card-act star ${pinned ? 'active' : ''}" onclick="togglePinItem('prompts', promptRecords[${idx}])"><i class="bi bi-star${pinned ? '-fill' : ''}"></i></button>
+        </div>
+        <div class="info-bar mb-2" style="cursor:pointer;" onclick="openPromptDetailModal(${idx})">
+          <span class="small font-mono text-truncate text-muted">${escapeHtml((p.content || '').replace(/\s+/g, ' ').slice(0, 90))}</span>
+        </div>
+        <div class="d-flex justify-content-between align-items-center pt-2 border-top" style="border-color:var(--border) !important;">
+          <div class="d-flex gap-1">
+            <button class="btn-card-act text-primary" onclick="openPromptDetailModal(${idx})"><i class="bi bi-arrows-angle-expand"></i> Open</button>
+            <button class="btn-card-act" onclick="copyToClipboard(promptRecords[${idx}].content, this)"><i class="bi bi-copy"></i> Copy</button>
+          </div>
+          <span class="text-muted" style="font-size:0.68rem;">${escapeHtml(p.dateAdded || '')}</span>
+        </div>
+      `;
+      return card;
+    };
+
+    if (viewMode === 'icons') renderIconGrid(container, sorted, createIconTile, 'No prompts or notes saved yet. Click Add Prompt to save your first one!');
+    else if (isGrouped) renderGrouped(container, sorted, createCard);
+    else renderGridOrList(container, sorted, createCard, 'No prompts or notes saved yet.');
+  }
+
+  function loadPromptsFeed(q = "") {
+    if (!IS_GAS) {
+      promptRecords = DEMO_STORE.prompts.slice();
+      renderPromptsFeed(); updateSidebarCounts(); return;
+    }
+    google.script.run.withSuccessHandler(rows => {
+      promptRecords = Array.isArray(rows) ? rows : [];
+      loadedTabs.prompts = true;
+      if (currentTab === 'prompts') renderPromptsFeed();
+      updateSidebarCounts();
+    }).withFailureHandler(() => {
+      promptRecords = [];
+      if (currentTab === 'prompts') renderPromptsFeed();
+      updateSidebarCounts();
+    }).searchPrompts(q, activeKey);
+  }
+
   // ================= SMART AUTO-CATEGORIZATION & HELPERS =================
   function setupDropZone(zoneId, inputId, onFilesCb) {
     const zone = document.getElementById(zoneId);
@@ -5700,7 +6135,7 @@
   }
 
   function exportCurrentTab() {
-    const map = { links: curatedLinks, emails: emailContacts, docs: documentRecords, photos: photoRecords, banks: bankRecords, certs: certRecords };
+    const map = { links: curatedLinks, emails: emailContacts, docs: documentRecords, photos: photoRecords, banks: bankRecords, certs: certRecords, prompts: promptRecords };
     const data = currentTab === 'overview' ? map : (map[currentTab] || []);
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
