@@ -1330,6 +1330,10 @@
         <span><i class="bi bi-journal-richtext me-2"></i>Prompts &amp; Notes</span>
         <span class="side-count" id="cntPrompts">0</span>
       </button>
+      <button class="side-nav-btn" id="sideNavLogins" onclick="navigateTab('logins')">
+        <span><i class="bi bi-key-fill me-2"></i>Logins &amp; IDs</span>
+        <span class="side-count" id="cntLogins">0</span>
+      </button>
     </div>
 
     <div class="sidebar-footer">
@@ -1477,6 +1481,7 @@
             <button class="btn-card-act" onclick="navigateTab('photos'); new bootstrap.Modal(document.getElementById('uploadPhotoModal')).show()"><i class="bi bi-camera text-success"></i> Upload Photo</button>
             <button class="btn-card-act" onclick="navigateTab('banks'); openAddBankModal()"><i class="bi bi-bank text-danger"></i> New Bank</button>
             <button class="btn-card-act" onclick="navigateTab('prompts'); openAddPromptModal()"><i class="bi bi-journal-plus text-primary"></i> New Prompt / Note</button>
+            <button class="btn-card-act" onclick="navigateTab('logins'); openAddLoginModal()"><i class="bi bi-key-fill text-info"></i> New Login / ID</button>
           </div>
         </div>
 
@@ -1549,6 +1554,14 @@
           <div class="text-center text-muted py-5"><div class="spinner-border spinner-border-sm text-primary me-2"></div>Loading prompts &amp; notes...</div>
         </div>
       </section>
+
+      <!-- TAB 8: LOGINS, PASSWORDS & SOCIAL IDS -->
+      <section id="loginsSection" style="display:none;">
+        <div class="cat-scroller" id="loginsCatScroller"></div>
+        <div id="loginsResultContainer">
+          <div class="text-center text-muted py-5"><div class="spinner-border spinner-border-sm text-primary me-2"></div>Loading logins &amp; social IDs...</div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -1581,6 +1594,9 @@
     </button>
     <button class="dock-tab" id="btnNavPrompts" onclick="navigateTab('prompts')">
       <i class="bi bi-journal-richtext"></i><span>Prompts</span>
+    </button>
+    <button class="dock-tab" id="btnNavLogins" onclick="navigateTab('logins')">
+      <i class="bi bi-key"></i><span>Logins</span>
     </button>
   </nav>
 
@@ -1841,6 +1857,147 @@
       </div>
       <div class="modal-footer border-0 pt-1">
         <button id="savePromptBtn" class="btn-nexus w-100 py-2 btn-sm" onclick="savePromptAction()">Save Prompt / Note</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LOGIN / SOCIAL ID DETAIL POPUP MODAL -->
+<div class="modal fade" id="loginDetailModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content p-3">
+      <div class="modal-header border-0 pb-2">
+        <div class="d-flex align-items-center gap-3 min-w-0">
+          <div id="ldIconBox" class="tile-icon-box" style="width:46px; height:46px; border-radius:13px;"></div>
+          <div class="min-w-0">
+            <h6 class="modal-title fw-bold text-truncate mb-0" id="ldPlatform">Platform</h6>
+            <div class="d-flex align-items-center flex-wrap gap-2 mt-1">
+              <span class="badge-tag" id="ldCategory">Social Media</span>
+              <span class="text-muted" id="ldDate" style="font-size:0.72rem;"></span>
+            </div>
+          </div>
+        </div>
+        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+          <button class="btn-card-act star" id="ldPinBtn" onclick="togglePopupLoginPin()" title="Pin favorite"><i class="bi bi-star"></i></button>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+      </div>
+
+      <div class="modal-body pt-2 d-flex flex-column gap-2">
+        <div class="info-bar">
+          <div class="min-w-0">
+            <div class="text-muted" style="font-size:0.68rem;">Username / Handle / ID</div>
+            <div id="ldUsername" class="small fw-bold font-mono text-truncate"></div>
+          </div>
+          <button class="btn-card-act flex-shrink-0" onclick="copyPopupLoginField('username', this)"><i class="bi bi-copy"></i> Copy ID</button>
+        </div>
+
+        <div class="info-bar">
+          <div class="min-w-0">
+            <div class="text-muted" style="font-size:0.68rem;">Password / PIN</div>
+            <div id="ldPassword" class="small fw-bold font-mono text-truncate text-muted"><i class="bi bi-lock-fill me-1"></i>••••••••••••</div>
+          </div>
+          <div class="d-flex gap-1 flex-shrink-0">
+            <button id="ldTogglePassBtn" class="btn-card-act" onclick="togglePopupLoginSecret()"><i class="bi bi-eye"></i> Show</button>
+            <button class="btn-card-act text-primary" onclick="copyPopupLoginField('password', this)"><i class="bi bi-copy"></i> Copy</button>
+          </div>
+        </div>
+
+        <div id="ldUrlWrap" class="info-bar d-none">
+          <div class="min-w-0">
+            <div class="text-muted" style="font-size:0.68rem;">Portal URL</div>
+            <div id="ldUrlText" class="small font-mono text-truncate text-primary"></div>
+          </div>
+          <div class="d-flex gap-1 flex-shrink-0">
+            <a id="ldOpenUrlBtn" href="#" target="_blank" rel="noopener" class="btn-card-act text-primary"><i class="bi bi-box-arrow-up-right"></i> Open</a>
+            <button class="btn-card-act" onclick="copyPopupLoginField('url', this)"><i class="bi bi-copy"></i></button>
+          </div>
+        </div>
+
+        <div id="ldRecoveryWrap" class="info-bar d-none">
+          <div class="min-w-0">
+            <div class="text-muted" style="font-size:0.68rem;">Recovery Email / Phone</div>
+            <div id="ldRecoveryText" class="small font-mono text-truncate"></div>
+          </div>
+          <button class="btn-card-act flex-shrink-0" onclick="copyPopupLoginField('recovery', this)"><i class="bi bi-copy"></i></button>
+        </div>
+
+        <div id="ldNotesWrap" class="secret-chip d-none justify-content-between align-items-center" onclick="togglePopupLoginNotes()">
+          <span id="ldNotesText" class="text-truncate"><i class="bi bi-shield-lock-fill me-1"></i>2FA / Security notes hidden · Click to reveal</span>
+          <i id="ldNotesEye" class="bi bi-eye flex-shrink-0"></i>
+        </div>
+      </div>
+
+      <div class="modal-footer border-0 pt-2 justify-content-between flex-wrap gap-2">
+        <button class="btn-nexus btn-sm d-inline-flex align-items-center gap-1" onclick="copyPopupLoginAll(this)" style="padding:6px 14px; font-size:0.8rem;">
+          <i class="bi bi-clipboard-check"></i> Copy ID + Pass
+        </button>
+        <div class="d-flex gap-1">
+          <button class="btn-card-act" onclick="editPopupLogin()"><i class="bi bi-pencil-square"></i> Edit</button>
+          <button class="btn-card-act danger" onclick="deletePopupLogin()"><i class="bi bi-trash"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD / EDIT LOGIN OR SOCIAL ID MODAL -->
+<div class="modal fade" id="saveLoginModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content p-3">
+      <div class="modal-header border-0 pb-1">
+        <h6 class="modal-title fw-bold"><i class="bi bi-key-fill me-2 text-primary"></i>Save Login / Social ID</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="loginEditRow" value="">
+        <div class="row g-2 mb-2">
+          <div class="col-sm-7">
+            <label class="form-label mb-1">Platform / App / Social Site</label>
+            <input type="text" id="loginPlatform" class="form-control form-control-sm" placeholder="e.g. Instagram, GitHub, IRCTC, EPFO" oninput="onLoginPlatformOrUrlInput()">
+          </div>
+          <div class="col-sm-5">
+            <label class="form-label mb-1">Category</label>
+            <select id="loginCategory" class="form-select form-select-sm">
+              <option value="Social Media">Social Media</option>
+              <option value="Work & Dev">Work &amp; Dev</option>
+              <option value="Finance & Banking">Finance &amp; Banking</option>
+              <option value="Govt & Portals">Govt &amp; Portals</option>
+              <option value="Shopping & Media">Shopping &amp; Media</option>
+              <option value="General">General</option>
+            </select>
+          </div>
+        </div>
+        <div class="mb-2">
+          <label class="form-label mb-1">Login URL <span class="text-muted fw-normal">(optional)</span></label>
+          <input type="url" id="loginUrl" class="form-control form-control-sm" placeholder="https://..." oninput="onLoginPlatformOrUrlInput()">
+        </div>
+        <div class="mb-2">
+          <label class="form-label mb-1">Username / Social Handle / Login ID</label>
+          <input type="text" id="loginUsername" class="form-control form-control-sm font-mono" placeholder="e.g. @saurav.patel or user ID or email">
+        </div>
+        <div class="mb-2">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label class="form-label m-0">Password / PIN</label>
+            <button type="button" class="btn-card-act py-0 px-2" onclick="generateStrongPassword()" style="font-size:0.68rem;"><i class="bi bi-shuffle me-1"></i>Generate Strong</button>
+          </div>
+          <div class="input-group input-group-sm">
+            <input type="password" id="loginPassword" class="form-control font-mono" placeholder="Enter password or PIN" autocomplete="new-password">
+            <button class="btn btn-outline-secondary" type="button" onclick="toggleSaveLoginEye()" style="border-color:var(--border-strong); color:var(--text-muted);"><i id="saveLoginEye" class="bi bi-eye"></i></button>
+          </div>
+        </div>
+        <div class="mb-2">
+          <label class="form-label mb-1">Recovery Email / Phone <span class="text-muted fw-normal">(optional)</span></label>
+          <input type="text" id="loginRecovery" class="form-control form-control-sm" placeholder="e.g. +91-98xxx / backup@gmail.com">
+        </div>
+        <div class="mb-2">
+          <label class="form-label mb-1">2FA Backup Codes / Security Questions / Notes</label>
+          <textarea id="loginNotes" class="form-control form-control-sm" rows="2" placeholder="Hidden on card by default"></textarea>
+        </div>
+        <div id="loginMsg" class="small mb-1"></div>
+      </div>
+      <div class="modal-footer border-0 pt-1">
+        <button id="saveLoginBtn" class="btn-nexus w-100 py-2 btn-sm" onclick="saveLoginAction()">Save Login / ID</button>
       </div>
     </div>
   </div>
@@ -2334,20 +2491,24 @@
   let bankRecords = [];
   let certRecords = [];
   let promptRecords = [];
-  let loadedTabs = { links: false, emails: false, docs: false, photos: false, banks: false, certs: false, prompts: false };
+  let loginRecords = [];
+  let loadedTabs = { links: false, emails: false, docs: false, photos: false, banks: false, certs: false, prompts: false, logins: false };
 
-  let noteHistoryModal, loginAuditModal, commandPaletteModal, qrShareModal, photoPreviewModal, linkDetailModal, docDetailModal, certDetailModal, saveCertModal, promptDetailModal, savePromptModal;
+  let noteHistoryModal, loginAuditModal, commandPaletteModal, qrShareModal, photoPreviewModal, linkDetailModal, docDetailModal, certDetailModal, saveCertModal, promptDetailModal, savePromptModal, loginDetailModal, saveLoginModal;
   let loginAuditData = null;
   let currentTab = 'links';
-  let activeTabCategory = { links: 'All', emails: 'All', docs: 'All', photos: 'All', banks: 'All', certs: 'All', prompts: 'All' };
+  let activeTabCategory = { links: 'All', emails: 'All', docs: 'All', photos: 'All', banks: 'All', certs: 'All', prompts: 'All', logins: 'All' };
   let currentSort = 'newest';
   let isGrouped = false;
-  let tabViewModes = { links: 'icons', emails: 'grid', docs: 'icons', photos: 'grid', banks: 'grid', certs: 'icons', prompts: 'icons' };
+  let tabViewModes = { links: 'icons', emails: 'grid', docs: 'icons', photos: 'grid', banks: 'grid', certs: 'icons', prompts: 'icons', logins: 'icons' };
   let viewMode = 'icons'; // 'icons' | 'grid' | 'list'
   let activePopupLinkIdx = -1;
   let activePopupDocIdx = -1;
   let activePopupCertIdx = -1;
   let activePopupPromptIdx = -1;
+  let activePopupLoginIdx = -1;
+  let revealedLogins = {};
+  let revealedLoginNotes = {};
   let revealedDocs = {};
   let docPreviewCache = {};
   let onlyPinned = false;
@@ -2390,6 +2551,10 @@
     prompts: [
       { rowIndex: 2, title: 'Resume Bullet Improver', category: 'AI Prompts', tags: 'career, resume, ats', content: 'Rewrite the following project bullet for a {{role}} application using strong action verbs and measurable impact:\n\n{{bullet_text}}', notes: 'Works great for tailoring job applications.', dateAdded: '18 Dec 2026', rawDate: Date.now() - 60000000 },
       { rowIndex: 3, title: 'Code Review Checklist Note', category: 'Coding', tags: 'review, git, quality', content: '- Verify edge cases and null/empty handling\n- Check auth & permission checks on endpoints\n- Remove debug logs and unused imports', notes: 'Quick pre-commit sanity checklist.', dateAdded: '15 Dec 2026', rawDate: Date.now() - 180000000 }
+    ],
+    logins: [
+      { rowIndex: 2, platform: 'GitHub', category: 'Work & Dev', url: 'https://github.com', username: 'wasteofbyte', password: 'Demo@Password#2026', recovery: 'saurav@example.com', notes: '2FA Authenticator enabled', dateAdded: '20 Dec 2026', rawDate: Date.now() - 40000000 },
+      { rowIndex: 3, platform: 'Instagram', category: 'Social Media', url: 'https://instagram.com', username: '@saurav.patel', password: 'Demo@Social#99', recovery: '+91-98xxxxxxx', notes: 'Backup codes stored safely', dateAdded: '19 Dec 2026', rawDate: Date.now() - 120000000 }
     ]
   };
 
@@ -2928,6 +3093,8 @@
     saveCertModal = new bootstrap.Modal(document.getElementById('saveCertModal'));
     promptDetailModal = new bootstrap.Modal(document.getElementById('promptDetailModal'));
     savePromptModal = new bootstrap.Modal(document.getElementById('savePromptModal'));
+    loginDetailModal = new bootstrap.Modal(document.getElementById('loginDetailModal'));
+    saveLoginModal = new bootstrap.Modal(document.getElementById('saveLoginModal'));
     document.getElementById('docDetailModal').addEventListener('hidden.bs.modal', () => {
       resetDocPreviewPanel();
     });
@@ -3410,6 +3577,7 @@
     loadBanksFeed();
     loadCertsFeed();
     loadPromptsFeed();
+    loadLoginsFeed();
   }
 
   function refreshAllFeeds() {
@@ -3428,6 +3596,8 @@
     activeKey = "";
     revealedLinks = {};
     revealedDocs = {};
+    revealedLogins = {};
+    revealedLoginNotes = {};
     Object.values(docPreviewCache).forEach(entry => {
       if (entry && entry.blobUrl) {
         try { URL.revokeObjectURL(entry.blobUrl); } catch (e) {}
@@ -3573,12 +3743,13 @@
     photos: { title: 'Photos Library', subtitle: 'Visual gallery with lightbox slideshow & quick downloads', fab: 'Add Photo' },
     banks: { title: 'Bank Accounts', subtitle: 'Interactive vault cards with masked A/C & 1-click NEFT copy', fab: 'Add Bank' },
     certs: { title: 'Certificates & Form Vault', subtitle: '10th, 12th, B.Tech Semesters & Degree details by heading with 1-click copy', fab: 'Add Cert' },
-    prompts: { title: 'Prompts & Notes', subtitle: 'Store AI prompts, {{variable}} templates, snippets & personal notes with 1-click copy', fab: 'Add Prompt' }
+    prompts: { title: 'Prompts & Notes', subtitle: 'Store AI prompts, {{variable}} templates, snippets & personal notes with 1-click copy', fab: 'Add Prompt' },
+    logins: { title: 'Logins, Passwords & Social IDs', subtitle: 'Encrypted-view usernames, social handles, masked passwords & backup codes', fab: 'Add Login' }
   };
 
   function navigateTab(tab) {
     currentTab = tab;
-    ['overview', 'links', 'emails', 'docs', 'photos', 'banks', 'certs', 'prompts'].forEach(t => {
+    ['overview', 'links', 'emails', 'docs', 'photos', 'banks', 'certs', 'prompts', 'logins'].forEach(t => {
       document.getElementById(t + 'Section').style.display = (t === tab) ? 'block' : 'none';
       const cap = t.charAt(0).toUpperCase() + t.slice(1);
       const sBtn = document.getElementById('sideNav' + cap);
@@ -3618,6 +3789,7 @@
     else if (currentTab === 'banks') openAddBankModal();
     else if (currentTab === 'certs') openAddCertModal();
     else if (currentTab === 'prompts') openAddPromptModal();
+    else if (currentTab === 'logins') openAddLoginModal();
     else openAddLinkModal();
   }
 
@@ -3629,7 +3801,8 @@
     document.getElementById('cntBanks').innerText = bankRecords.length;
     document.getElementById('cntCerts').innerText = certRecords.length;
     document.getElementById('cntPrompts').innerText = promptRecords.length;
-    const total = curatedLinks.length + emailContacts.length + documentRecords.length + photoRecords.length + bankRecords.length + certRecords.length + promptRecords.length;
+    document.getElementById('cntLogins').innerText = loginRecords.length;
+    const total = curatedLinks.length + emailContacts.length + documentRecords.length + photoRecords.length + bankRecords.length + certRecords.length + promptRecords.length + loginRecords.length;
     document.getElementById('cntOverview').innerText = total;
     if (currentTab === 'overview') renderOverview();
   }
@@ -3643,7 +3816,8 @@
       { tab: 'photos', label: 'Photos', count: photoRecords.length, icon: 'bi-images', bg: 'rgba(16,185,129,0.16)', color: '#34d399' },
       { tab: 'banks', label: 'Banks', count: bankRecords.length, icon: 'bi-credit-card-2-front-fill', bg: 'rgba(244,63,94,0.16)', color: '#fb7185' },
       { tab: 'certs', label: 'Certs', count: certRecords.length, icon: 'bi-award-fill', bg: 'rgba(139,92,246,0.18)', color: '#a78bfa' },
-      { tab: 'prompts', label: 'Prompts', count: promptRecords.length, icon: 'bi-journal-richtext', bg: 'rgba(236,72,153,0.18)', color: '#f472b6' }
+      { tab: 'prompts', label: 'Prompts', count: promptRecords.length, icon: 'bi-journal-richtext', bg: 'rgba(236,72,153,0.18)', color: '#f472b6' },
+      { tab: 'logins', label: 'Logins & IDs', count: loginRecords.length, icon: 'bi-key-fill', bg: 'rgba(6,182,212,0.18)', color: '#22d3ee' }
     ];
 
     document.getElementById('bentoStats').innerHTML = stats.map(s => `
@@ -3661,7 +3835,8 @@
       ...photoRecords.map(x => ({ tab: 'photos', title: x.title, sub: x.category, date: x.uploadDate, rawDate: x.rawDate || 0, icon: 'bi-image', item: x })),
       ...bankRecords.map(x => ({ tab: 'banks', title: x.bankName, sub: `${x.holderName || ''} · ${maskAcc(x.accountNumber)}`, date: x.dateAdded, rawDate: x.rawDate || 0, icon: 'bi-bank', item: x })),
       ...certRecords.map(x => ({ tab: 'certs', title: x.title, sub: `${x.category} · ${x.summary || x.institution}`, date: x.dateAdded || '', rawDate: x.rawDate || 0, icon: 'bi-award', item: x })),
-      ...promptRecords.map(x => ({ tab: 'prompts', title: x.title, sub: `${x.category}${x.tags ? ' · ' + x.tags : ''}`, date: x.dateAdded || '', rawDate: x.rawDate || 0, icon: 'bi-journal-richtext', item: x }))
+      ...promptRecords.map(x => ({ tab: 'prompts', title: x.title, sub: `${x.category}${x.tags ? ' · ' + x.tags : ''}`, date: x.dateAdded || '', rawDate: x.rawDate || 0, icon: 'bi-journal-richtext', item: x })),
+      ...loginRecords.map(x => ({ tab: 'logins', title: x.platform, sub: `${x.username || x.category} · ••••••••`, date: x.dateAdded || '', rawDate: x.rawDate || 0, icon: 'bi-key-fill', item: x }))
     ];
 
     const pinnedList = allItems.filter(x => isItemPinned(x.tab, x.item));
@@ -3717,6 +3892,7 @@
     bankRecords.forEach((x, idx) => pool.push({ type: 'Bank', tab: 'banks', label: `${x.bankName} (${x.branch || 'Main'})`, sub: `A/C: ${maskAcc(x.accountNumber)} · IFSC: ${x.ifsc}`, icon: 'bi-bank', action: () => { copyBankFull(x); commandPaletteModal.hide(); } }));
     certRecords.forEach((x, idx) => pool.push({ type: 'Cert', tab: 'certs', label: x.title, sub: `${x.category} · ${x.summary || x.institution}`, icon: 'bi-award', action: () => { commandPaletteModal.hide(); navigateTab('certs'); openCertDetailModal(idx); } }));
     promptRecords.forEach((x, idx) => pool.push({ type: 'Prompt', tab: 'prompts', label: x.title, sub: `${x.category}${x.tags ? ' · ' + x.tags : ''}`, icon: 'bi-journal-richtext', action: () => { commandPaletteModal.hide(); navigateTab('prompts'); openPromptDetailModal(idx); } }));
+    loginRecords.forEach((x, idx) => pool.push({ type: 'Login', tab: 'logins', label: x.platform, sub: `${x.username || ''} (${x.category}) · ••••••••`, icon: 'bi-key-fill', action: () => { commandPaletteModal.hide(); navigateTab('logins'); openLoginDetailModal(idx); } }));
 
     const matches = !q ? pool.slice(0, 12) : pool.filter(p => {
       const s = `${p.type} ${p.label} ${p.sub}`.toLowerCase();
@@ -3982,6 +4158,7 @@
     else if (currentTab === 'banks') renderBanksFeed();
     else if (currentTab === 'certs') renderCertsFeed();
     else if (currentTab === 'prompts') renderPromptsFeed();
+    else if (currentTab === 'logins') renderLoginsFeed();
   }
 
   // ================= 1. LINKS HUB =================
@@ -6047,6 +6224,371 @@
     }).searchPrompts(q, activeKey);
   }
 
+  // ================= 8. LOGINS, PASSWORDS & SOCIAL IDS =================
+  function getLoginIconMeta(l) {
+    const p = String((l && l.platform) || '').toLowerCase();
+    const cat = String((l && l.category) || '').toLowerCase();
+    if (/instagram/i.test(p)) return { ico: 'bi-instagram', tone: 'linear-gradient(135deg, #f58529, #dd2a7b, #8134af)' };
+    if (/linkedin/i.test(p)) return { ico: 'bi-linkedin', tone: 'linear-gradient(135deg, #0a66c2, #2563eb)' };
+    if (/github/i.test(p)) return { ico: 'bi-github', tone: 'linear-gradient(135deg, #334155, #0f172a)' };
+    if (/twitter|\bx\b/i.test(p)) return { ico: 'bi-twitter-x', tone: 'linear-gradient(135deg, #1e293b, #020617)' };
+    if (/facebook/i.test(p)) return { ico: 'bi-facebook', tone: 'linear-gradient(135deg, #1877f2, #1d4ed8)' };
+    if (/youtube/i.test(p)) return { ico: 'bi-youtube', tone: 'linear-gradient(135deg, #ef4444, #b91c1c)' };
+    if (/discord/i.test(p)) return { ico: 'bi-discord', tone: 'linear-gradient(135deg, #5865f2, #4338ca)' };
+    if (/telegram/i.test(p)) return { ico: 'bi-telegram', tone: 'linear-gradient(135deg, #0ea5e9, #0284c7)' };
+    if (/reddit/i.test(p)) return { ico: 'bi-reddit', tone: 'linear-gradient(135deg, #ff4500, #ea580c)' };
+    if (cat.includes('social')) return { ico: 'bi-at', tone: 'linear-gradient(135deg, #ec4899, #8b5cf6)' };
+    if (cat.includes('work') || cat.includes('dev')) return { ico: 'bi-terminal-fill', tone: 'linear-gradient(135deg, #0ea5e9, #2563eb)' };
+    if (cat.includes('finance') || cat.includes('bank')) return { ico: 'bi-shield-lock-fill', tone: 'linear-gradient(135deg, #10b981, #059669)' };
+    if (cat.includes('govt')) return { ico: 'bi-building-fill-check', tone: 'linear-gradient(135deg, #f59e0b, #d97706)' };
+    return { ico: 'bi-key-fill', tone: 'linear-gradient(135deg, #06b6d4, #3b82f6)' };
+  }
+
+  function detectLoginCategoryClient(platform, url) {
+    const t = `${platform || ''} ${url || ''}`.toLowerCase();
+    if (/instagram|facebook|twitter|x\.com|linkedin|snapchat|reddit|discord|telegram|whatsapp|youtube|pinterest|threads/i.test(t)) return 'Social Media';
+    if (/github|gitlab|aws|azure|gcp|cloudflare|vercel|npm|docker|jira|slack|figma|notion|openai|claude/i.test(t)) return 'Work & Dev';
+    if (/bank|hdfc|icici|sbi|axis|kotak|zerodha|groww|upstox|paypal|upi|cred|paytm|phonepe|gpay/i.test(t)) return 'Finance & Banking';
+    if (/gov|uidai|aadhaar|incometax|epfo|irctc|parivahan|digilocker|passport|nps|umang/i.test(t)) return 'Govt & Portals';
+    if (/amazon|flipkart|netflix|prime|hotstar|spotify|zomato|swiggy|myntra|bookmyshow/i.test(t)) return 'Shopping & Media';
+    return '';
+  }
+
+  function onLoginPlatformOrUrlInput() {
+    const cat = detectLoginCategoryClient(document.getElementById('loginPlatform').value, document.getElementById('loginUrl').value);
+    if (cat && !document.getElementById('loginEditRow').value) {
+      document.getElementById('loginCategory').value = cat;
+    }
+  }
+
+  function generateStrongPassword() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*?';
+    const arr = new Uint32Array(16);
+    crypto.getRandomValues(arr);
+    let out = '';
+    for (let i = 0; i < arr.length; i++) out += chars[arr[i] % chars.length];
+    const inp = document.getElementById('loginPassword');
+    inp.value = out;
+    inp.type = 'text';
+    document.getElementById('saveLoginEye').className = 'bi bi-eye-slash';
+    showToast('Generated strong 16-char password', 'bi-shield-check');
+  }
+
+  function toggleSaveLoginEye() {
+    const inp = document.getElementById('loginPassword');
+    const eye = document.getElementById('saveLoginEye');
+    if (inp.type === 'password') { inp.type = 'text'; eye.className = 'bi bi-eye-slash'; }
+    else { inp.type = 'password'; eye.className = 'bi bi-eye'; }
+  }
+
+  function openLoginDetailModal(idx) {
+    activePopupLoginIdx = idx;
+    renderLoginDetailModal();
+    loginDetailModal.show();
+  }
+
+  function renderLoginDetailModal() {
+    const l = loginRecords[activePopupLoginIdx];
+    if (!l) return;
+    const pinned = isItemPinned('logins', l);
+    const meta = getLoginIconMeta(l);
+    const isPassShown = Boolean(revealedLogins[activePopupLoginIdx]);
+    const isNotesShown = Boolean(revealedLoginNotes[activePopupLoginIdx]);
+
+    const iconBox = document.getElementById('ldIconBox');
+    iconBox.style.background = meta.tone;
+    iconBox.innerHTML = `<i class="bi ${meta.ico} fs-4 text-white"></i>`;
+
+    document.getElementById('ldPlatform').innerText = l.platform || 'Login';
+    document.getElementById('ldCategory').innerText = l.category || 'General';
+    document.getElementById('ldDate').innerText = l.dateAdded || '';
+
+    const pinBtn = document.getElementById('ldPinBtn');
+    pinBtn.className = 'btn-card-act star' + (pinned ? ' active' : '');
+    pinBtn.innerHTML = `<i class="bi bi-star${pinned ? '-fill' : ''}"></i>`;
+
+    document.getElementById('ldUsername').innerText = l.username || '(No username/ID)';
+
+    const passEl = document.getElementById('ldPassword');
+    const toggleBtn = document.getElementById('ldTogglePassBtn');
+    if (isPassShown) {
+      passEl.className = 'small fw-bold font-mono text-break text-warning';
+      passEl.innerText = l.password || '(No password set)';
+      toggleBtn.innerHTML = '<i class="bi bi-eye-slash"></i> Hide';
+    } else {
+      passEl.className = 'small fw-bold font-mono text-truncate text-muted';
+      passEl.innerHTML = '<i class="bi bi-lock-fill me-1"></i>••••••••••••';
+      toggleBtn.innerHTML = '<i class="bi bi-eye"></i> Show';
+    }
+
+    const urlWrap = document.getElementById('ldUrlWrap');
+    if (l.url) {
+      urlWrap.classList.remove('d-none');
+      document.getElementById('ldUrlText').innerText = l.url;
+      document.getElementById('ldOpenUrlBtn').href = l.url;
+    } else {
+      urlWrap.classList.add('d-none');
+    }
+
+    const recWrap = document.getElementById('ldRecoveryWrap');
+    if (l.recovery) {
+      recWrap.classList.remove('d-none');
+      document.getElementById('ldRecoveryText').innerText = l.recovery;
+    } else {
+      recWrap.classList.add('d-none');
+    }
+
+    const notesWrap = document.getElementById('ldNotesWrap');
+    if (l.notes) {
+      notesWrap.classList.remove('d-none');
+      notesWrap.style.display = 'flex';
+      const notesTxt = document.getElementById('ldNotesText');
+      const notesEye = document.getElementById('ldNotesEye');
+      if (isNotesShown) {
+        notesTxt.className = 'text-break font-mono';
+        notesTxt.innerText = l.notes;
+        notesEye.className = 'bi bi-eye-slash flex-shrink-0';
+      } else {
+        notesTxt.className = 'text-truncate';
+        notesTxt.innerHTML = '<i class="bi bi-shield-lock-fill me-1"></i>2FA / Security notes hidden · Click to reveal';
+        notesEye.className = 'bi bi-eye flex-shrink-0';
+      }
+    } else {
+      notesWrap.classList.add('d-none');
+      notesWrap.style.display = 'none';
+    }
+  }
+
+  function togglePopupLoginSecret() {
+    if (activePopupLoginIdx < 0) return;
+    revealedLogins[activePopupLoginIdx] = !revealedLogins[activePopupLoginIdx];
+    renderLoginDetailModal();
+  }
+
+  function togglePopupLoginNotes() {
+    if (activePopupLoginIdx < 0) return;
+    revealedLoginNotes[activePopupLoginIdx] = !revealedLoginNotes[activePopupLoginIdx];
+    renderLoginDetailModal();
+  }
+
+  function copyPopupLoginField(field, btn) {
+    const l = loginRecords[activePopupLoginIdx];
+    if (!l) return;
+    copyToClipboard(l[field] || '', btn);
+  }
+
+  function copyPopupLoginAll(btn) {
+    const l = loginRecords[activePopupLoginIdx];
+    if (!l) return;
+    const text = `${l.platform}\nID: ${l.username || ''}\nPassword: ${l.password || ''}`;
+    copyToClipboard(text, btn);
+  }
+
+  function togglePopupLoginPin() {
+    if (activePopupLoginIdx < 0 || !loginRecords[activePopupLoginIdx]) return;
+    togglePinItem('logins', loginRecords[activePopupLoginIdx]);
+    renderLoginDetailModal();
+  }
+
+  function openAddLoginModal() {
+    document.getElementById('loginEditRow').value = '';
+    document.getElementById('loginPlatform').value = '';
+    document.getElementById('loginCategory').value = 'Social Media';
+    document.getElementById('loginUrl').value = '';
+    document.getElementById('loginUsername').value = '';
+    document.getElementById('loginPassword').value = '';
+    document.getElementById('loginPassword').type = 'password';
+    document.getElementById('saveLoginEye').className = 'bi bi-eye';
+    document.getElementById('loginRecovery').value = '';
+    document.getElementById('loginNotes').value = '';
+    document.getElementById('loginMsg').innerText = '';
+    document.querySelector('#saveLoginModal .modal-title').innerHTML = '<i class="bi bi-key-fill me-2 text-primary"></i>Save Login / Social ID';
+    saveLoginModal.show();
+  }
+
+  function editPopupLogin() {
+    const l = loginRecords[activePopupLoginIdx];
+    if (!l) return;
+    loginDetailModal.hide();
+    document.getElementById('loginEditRow').value = l.rowIndex || '';
+    document.getElementById('loginPlatform').value = l.platform || '';
+    document.getElementById('loginCategory').value = l.category || 'Social Media';
+    document.getElementById('loginUrl').value = l.url || '';
+    document.getElementById('loginUsername').value = l.username || '';
+    document.getElementById('loginPassword').value = l.password || '';
+    document.getElementById('loginPassword').type = 'password';
+    document.getElementById('saveLoginEye').className = 'bi bi-eye';
+    document.getElementById('loginRecovery').value = l.recovery || '';
+    document.getElementById('loginNotes').value = l.notes || '';
+    document.getElementById('loginMsg').innerText = '';
+    document.querySelector('#saveLoginModal .modal-title').innerHTML = '<i class="bi bi-pencil-square me-2 text-primary"></i>Edit Login / Social ID';
+    saveLoginModal.show();
+  }
+
+  function saveLoginAction() {
+    const rowIndex = Number(document.getElementById('loginEditRow').value || 0);
+    const platform = document.getElementById('loginPlatform').value.trim();
+    const category = document.getElementById('loginCategory').value;
+    const url = document.getElementById('loginUrl').value.trim();
+    const username = document.getElementById('loginUsername').value.trim();
+    const password = document.getElementById('loginPassword').value;
+    const recovery = document.getElementById('loginRecovery').value.trim();
+    const notes = document.getElementById('loginNotes').value.trim();
+    const msg = document.getElementById('loginMsg');
+    const btn = document.getElementById('saveLoginBtn');
+
+    if (!platform) {
+      msg.className = 'small text-danger';
+      msg.innerText = 'Platform / App name is required.';
+      return;
+    }
+
+    if (!IS_GAS) {
+      const rec = { rowIndex: rowIndex || Date.now(), platform, category, url, username, password, recovery, notes, dateAdded: 'Today', rawDate: Date.now() };
+      if (rowIndex) {
+        const idx = loginRecords.findIndex(x => x.rowIndex === rowIndex);
+        if (idx >= 0) loginRecords[idx] = rec; else loginRecords.unshift(rec);
+      } else {
+        loginRecords.unshift(rec);
+      }
+      saveLoginModal.hide(); renderLoginsFeed(); updateSidebarCounts(); showToast('Login / ID saved!');
+      return;
+    }
+
+    btn.disabled = true; btn.innerText = 'Saving...';
+    google.script.run.withSuccessHandler(res => {
+      btn.disabled = false; btn.innerText = 'Save Login / ID';
+      if (res && res.success) {
+        saveLoginModal.hide();
+        loadLoginsFeed();
+        showToast('Login / ID saved!');
+      } else {
+        msg.className = 'small text-danger';
+        msg.innerText = (res && res.error) || 'Failed to save.';
+      }
+    }).withFailureHandler(err => {
+      btn.disabled = false; btn.innerText = 'Save Login / ID';
+      msg.className = 'small text-danger';
+      msg.innerText = err.message || 'Save failed.';
+    }).saveLogin({ key: activeKey, rowIndex: rowIndex || undefined, platform, category, url, username, password, recovery, notes });
+  }
+
+  function deletePopupLogin() {
+    if (activePopupLoginIdx < 0) return;
+    const l = loginRecords[activePopupLoginIdx];
+    if (!l || !confirm(`Delete "${l.platform}" login?`)) return;
+    loginDetailModal.hide();
+    if (!IS_GAS) {
+      loginRecords.splice(activePopupLoginIdx, 1);
+      renderLoginsFeed(); updateSidebarCounts(); showToast('Login / ID deleted');
+      return;
+    }
+    google.script.run.withSuccessHandler(res => {
+      if (res && res.success) { loadLoginsFeed(); showToast('Login / ID deleted'); }
+      else showToast((res && res.error) || 'Delete failed', 'bi-x-circle', true);
+    }).deleteLogin(l.rowIndex, activeKey);
+  }
+
+  function renderLoginsFeed() {
+    const q = (document.getElementById('masterSearchInput').value || '').toLowerCase().trim();
+    const activeCat = activeTabCategory.logins || 'All';
+    const filtered = loginRecords.filter(l => {
+      if (onlyPinned && !isItemPinned('logins', l)) return false;
+      if (activeCat !== 'All' && (l.category || 'General').toLowerCase() !== activeCat.toLowerCase()) return false;
+      if (q) {
+        const comb = `${l.platform} ${l.category} ${l.url} ${l.username} ${l.recovery} ${l.notes}`.toLowerCase();
+        if (!comb.includes(q) && !hasLetterMatch(comb, q)) return false;
+      }
+      return true;
+    });
+
+    renderCategoryChips('loginsCatScroller', loginRecords, activeCat, cat => { activeTabCategory.logins = cat; renderLoginsFeed(); });
+    updateFeedToolbar(loginRecords.length, filtered.length);
+    const sorted = sortItems(filtered, 'platform');
+    const container = document.getElementById('loginsResultContainer');
+
+    const createLoginTile = l => {
+      const idx = loginRecords.indexOf(l);
+      const pinned = isItemPinned('logins', l);
+      const meta = getLoginIconMeta(l);
+      const tile = document.createElement('button');
+      tile.type = 'button';
+      tile.className = 'icon-tile' + (pinned ? ' pinned' : '');
+      tile.onclick = () => openLoginDetailModal(idx);
+      tile.innerHTML = `
+        ${pinned ? '<span class="tile-pin-badge"><i class="bi bi-star-fill"></i></span>' : ''}
+        <div class="tile-icon-box" style="background:${meta.tone};">
+          <i class="bi ${meta.ico} fs-4 text-white"></i>
+        </div>
+        <div class="tile-title text-truncate">${escapeHtml(l.platform)}</div>
+        <div class="tile-sub text-truncate">${escapeHtml(l.username || l.category || 'ID')}</div>
+      `;
+      return tile;
+    };
+
+    const createCard = l => {
+      if (viewMode === 'icons') return createLoginTile(l);
+      const idx = loginRecords.indexOf(l);
+      const pinned = isItemPinned('logins', l);
+      const meta = getLoginIconMeta(l);
+      const card = document.createElement('div');
+      card.className = 'vault-card' + (pinned ? ' pinned' : '');
+      card.innerHTML = `
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+          <div class="d-flex align-items-center gap-2 min-w-0" style="cursor:pointer;" onclick="openLoginDetailModal(${idx})">
+            <div class="tile-icon-box flex-shrink-0" style="width:36px; height:36px; border-radius:10px; background:${meta.tone};">
+              <i class="bi ${meta.ico} text-white"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="fw-bold text-truncate">${escapeHtml(l.platform)}</div>
+              <span class="badge-tag">${escapeHtml(l.category || 'General')}</span>
+            </div>
+          </div>
+          <button class="btn-card-act star ${pinned ? 'active' : ''}" onclick="togglePinItem('logins', loginRecords[${idx}])"><i class="bi bi-star${pinned ? '-fill' : ''}"></i></button>
+        </div>
+        <div class="info-bar mb-2">
+          <span class="small font-mono text-truncate">${escapeHtml(l.username || '(No ID)')}</span>
+          <button class="btn-card-act flex-shrink-0" onclick="copyToClipboard(loginRecords[${idx}].username, this)"><i class="bi bi-copy"></i> ID</button>
+        </div>
+        <div class="d-flex justify-content-between align-items-center pt-2 border-top" style="border-color:var(--border) !important;">
+          <div class="d-flex gap-1">
+            <button class="btn-card-act text-primary" onclick="openLoginDetailModal(${idx})"><i class="bi bi-eye"></i> Open / Pass</button>
+            <button class="btn-card-act" onclick="copyToClipboard(loginRecords[${idx}].password, this)"><i class="bi bi-key"></i> Copy Pass</button>
+          </div>
+          <span class="text-muted" style="font-size:0.68rem;">${escapeHtml(l.dateAdded || '')}</span>
+        </div>
+      `;
+      return card;
+    };
+
+    if (isGrouped) renderGroupedCards(container, sorted, createCard);
+    else {
+      container.innerHTML = '';
+      if (!sorted.length) { container.innerHTML = '<div class="vault-card text-center text-muted py-5">No logins or social IDs saved yet. Click Add Login to add your first one!</div>'; return; }
+      const grid = document.createElement('div');
+      grid.className = viewMode === 'icons' ? 'icons-grid' : ('vault-grid' + (viewMode === 'list' ? ' list-mode' : ''));
+      sorted.forEach(l => grid.appendChild(createCard(l)));
+      container.appendChild(grid);
+    }
+  }
+
+  function loadLoginsFeed(q = "") {
+    if (!IS_GAS) {
+      loginRecords = DEMO_STORE.logins.slice();
+      renderLoginsFeed(); updateSidebarCounts(); return;
+    }
+    google.script.run.withSuccessHandler(rows => {
+      loginRecords = Array.isArray(rows) ? rows : [];
+      loadedTabs.logins = true;
+      if (currentTab === 'logins') renderLoginsFeed();
+      updateSidebarCounts();
+    }).withFailureHandler(() => {
+      loginRecords = [];
+      if (currentTab === 'logins') renderLoginsFeed();
+      updateSidebarCounts();
+    }).searchLogins(q, activeKey);
+  }
+
   // ================= SMART AUTO-CATEGORIZATION & HELPERS =================
   function setupDropZone(zoneId, inputId, onFilesCb) {
     const zone = document.getElementById(zoneId);
@@ -6182,7 +6724,7 @@
   }
 
   function exportCurrentTab() {
-    const map = { links: curatedLinks, emails: emailContacts, docs: documentRecords, photos: photoRecords, banks: bankRecords, certs: certRecords, prompts: promptRecords };
+    const map = { links: curatedLinks, emails: emailContacts, docs: documentRecords, photos: photoRecords, banks: bankRecords, certs: certRecords, prompts: promptRecords, logins: loginRecords };
     const data = currentTab === 'overview' ? map : (map[currentTab] || []);
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
